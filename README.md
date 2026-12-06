@@ -48,6 +48,10 @@ in [UPSTREAM.md](docs/UPSTREAM.md).
 
 ## Build and local simulation
 
+**PS5 network address:** open `http://<PS5-IP>:8099/` from a computer to view the
+selector and its state. Switching commands are accepted only from the PS5-local
+browser, normally opened by the console tile. **18099 is not the PS5 port.**
+
 The host simulation uses the same C transition engine as the payload, with simulated
 hardware callbacks. Python 3 and a C compiler are needed; it never contacts a console.
 
@@ -57,7 +61,8 @@ python tests/test_core.py
 python tools/preview.py
 ```
 
-Open `http://127.0.0.1:18099`. The page explicitly identifies simulation mode.
+For this PC-only simulation, open `http://127.0.0.1:18099`. The page explicitly
+identifies simulation mode. This address does not connect to the PS5 or its ELF.
 
 For the PS5 ELF on Windows, install LLVM (including `ld.lld`), Python 3, GCC for
 the host core, and PS5 payload SDK v0.43. No dependencies are downloaded by the build.
@@ -81,6 +86,15 @@ The controller's HTTP port is **8099**. It registers its own tile `SKRK00001` an
 uses `/data/shadowkraken/`. These legacy internal identifiers remain stable for
 the local prototype; the display name is **ShadowKraken Switcher**. The first
 load does not switch managers. Do not add it to automatic startup for these tests.
+
+| Address | Purpose |
+|---|---|
+| `http://<PS5-IP>:8099/` | PS5 selector over the network (state viewing) |
+| `http://127.0.0.1:8099/` on the PS5 | Console selector, including switching commands |
+| `http://127.0.0.1:18099/` on the PC | Optional PC simulation only |
+
+Port 8099 serves the interface after the ELF has been loaded. It is not an ELF
+upload port; loading the ELF is done with your existing payload loader.
 
 State reads are available on the LAN without authentication. Mutating requests
 are restricted to the console-local browser and origin. This is not a remotely

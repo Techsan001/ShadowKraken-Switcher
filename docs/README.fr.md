@@ -25,6 +25,12 @@ copie préparée n'a pas été déployé sur la console.
 
 ## Compilation et essais
 
+**Sur le réseau :** ouvrez `http://<IP-PS5>:8099/` pour consulter le sélecteur
+et son état. Sur la console, la tuile ouvre `http://127.0.0.1:8099/` et permet
+les commandes de basculement. Le port **18099** sert uniquement à la simulation
+sur PC : ce n'est pas le port de la PS5. Le port 8099 sert l'interface après le
+chargement du ELF ; il ne sert pas à envoyer le ELF à la console.
+
 Les commandes sont dans le [README principal](../README.md). La simulation locale
 ne commande pas la console. Les essais PS5 restent manuels et doivent suivre
 [TESTING.md](TESTING.md), avec un jeu fermé avant chaque basculement.
