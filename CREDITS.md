@@ -13,15 +13,17 @@ Sony, ShadowMount Plus or Kraken Mount release.
 - **itsPLK / PS5 Payload Manager**: payload discovery/launch API and tile schema.
   Home-screen return references originate in unified-autoloader, LightningMods
   and etaHEN. GPL-3.0 references are pinned in `docs/UPSTREAM.md`.
-- **John Törnblom and PS5 payload SDK contributors**: SDK v0.43, runtime,
+- **John TÃ¶rnblom and PS5 payload SDK contributors**: SDK v0.43, runtime,
   notification layout and system-call interfaces. The SDK has its own GPL/BSD
   notices; use the matching upstream source when building/distributing its runtime.
 
 The combined circular icon (`assets/shadowkraken-icon-v2.png`, `web/icon.png`)
 was generated with OpenAI's image generation tool using the two attributed
-upstream icons as visual references, then resized to 512 × 512. Its prompt is
+upstream icons as visual references, then resized to 512 Ã— 512. Its prompt is
 recorded in `assets/icon-v2-generation.txt`. It is not an upstream official logo.
 
 The project code uses GPL-3.0-or-later. Preserve upstream attribution and license
 notices when redistributing the referenced assets or adapted code. No upstream
-payload executable, SDK archive, console firmware, game, key or save is bundled.
+payload executable, console firmware, game, key or save is bundled. The separate
+release SDK source archive provides the free SDK/runtime source and its notices;
+see `docs/SDK-SOURCE.md`.

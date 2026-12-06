@@ -2,113 +2,119 @@
 
 <img src="assets/shadowkraken-icon-v2.png" alt="ShadowKraken Switcher" width="180">
 
-**Experimental PS5 selector — private preparation, not a public release.**
+**0.1.5 — first basic public release. Experimental PS5 home-screen selector.**
 
-A compact home-screen selector for switching between **ShadowMount Plus** and
-**Kraken Mount**. It requests a clean stop, waits for the observed process and
-mount cleanup, waits a configurable delay, then starts the other payload through
-Payload Manager. The default delay is 3 seconds.
+**Première version publique de base : 0.1.5.** Fermeture confirmée du jeu et
+basculement testés sur une vraie PS5 dans les deux sens.
+[Présentation et installation en français](docs/README.fr.md).
 
-Developed with the assistance of **OpenAI Codex**, from a user's requested workflow.
-See [credits](CREDITS.md). This project is independent of the original mounters
-and of the separate [MNeroba/Ribelio ShadowKraken project](https://github.com/Ribelio/ShadowKraken).
+Switch between **ShadowMount Plus** and **Kraken Mount** from one small selector.
+It shows the current manager and the open game's name. If a game is running,
+it asks for confirmation before closing that specific game. It then requests
+a clean manager stop, waits for observed process/mount cleanup, waits a
+configurable delay (3 seconds by default), and launches the other manager.
 
-**Expérimental : développé avec l'aide d'OpenAI Codex.** Les essais PC et les
-basculements sans jeu déjà observés ne prouvent pas la compatibilité des jeux
-après changement de gestionnaire. Les derniers essais doivent précéder toute
-publication publique. [Présentation française](docs/README.fr.md).
+Developed with the assistance of **OpenAI Codex** from the maintainer's workflow.
+The maintainer performed the console usage tests. See [credits](CREDITS.md).
+Independent of the original mounters and of the separate
+[MNeroba/Ribelio ShadowKraken project](https://github.com/Ribelio/ShadowKraken).
 
-## What the selector does
+## Download and install
 
-- Shows the detected active manager and only offers the other manager when one is active.
-- Offers both choices when neither is active and the observed state allows a launch.
-- Keeps the selector open while changing its delay (0–15 seconds).
-- Returns to the PS5 home screen after an accepted choice and sends progress notifications.
-- Refuses a switch when a game, an operation, duplicate managers or an ambiguous state is detected.
+[Release v0.1.5 — ELF, installation ZIP and checksums](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.5)
+
+- **ZIP:** ready-to-load `shadowkraken.elf`, installation guide, credits and licenses.
+- **Standalone ELF:** the same payload, with a versioned download filename.
+- **SHA256SUMS.txt:** SHA-256 values for the attached release files.
+- Source archives are for building; they are not installable PKGs.
+
+This is an **ELF payload**, not a PKG. Install steps, updating and rollback:
+[INSTALL.md](docs/INSTALL.md). It uses the managers and Payload Manager already
+present on a compatible console; it does not install a jailbreak or either manager.
+
+## What was actually tested
+
+On 6 December 2026, firmware **13.20**, ShadowMount Plus **1.7beta12**, Kraken
+Mount **0.4.4**, Payload Manager **0.6.6**:
+
+| Console test | Observed result |
+|---|---|
+| Crisis Core open under Kraken → confirm close → ShadowMount | Game closed, Kraken exited, ~3 s delay, ShadowMount ready |
+| Little Nightmares III open under ShadowMount → confirm close → Kraken | Game closed, ShadowMount exited, ~3 s delay, Kraken ready |
+| Launch games after handover | Little Nightmares III and Crash Bandicoot 4 launched |
+| 0.1.5: Crash → ShadowMount, then ASTRO BOT → Kraken | Names shown in selector/confirmation; user confirmed game closure and both handovers |
+
+40 compiled C-engine/resolver tests run on PC. Separate browser tests exercise
+the real selector HTML/JS with simulated responses. The release ELF is byte-for-byte
+identical to the tested 0.1.5 console payload; SHA-256 is recorded in
+[VALIDATION.md](docs/VALIDATION.md).
+
+These are launch and handover checks, not long playthroughs or a promise for
+every game, firmware, USB image format, kernel hook, save, rest/wake or power-loss
+case. The project remains experimental. Full [validation record](docs/VALIDATION.md).
+
+## Behavior
+
+- Shows only the other manager's button while one is active.
+- Shows **Jeu ouvert : [game name]** above the button and names that game in confirmation.
+- Resolves installed PS5 names through app metadata; mounted-game metadata is the
+  fallback. The PPSA/CUSA remains visible when no readable name is available.
+- Cancel/back closes no game. Unsaved progress can be lost when confirming closure.
+- Uses the console application-close API, checks that the same application is
+  still running, and waits for closure before stopping its manager.
+- Refuses handover during a file/install operation, duplicate-manager or unknown state.
+- Keeps the current manager if closure or cleanup fails; does not force-unmount or
+  kill either manager to get past a failed check.
+- Returns to Home after acceptance and reports progress through notifications.
 - Leaves Payload Manager's automatic startup sequence unchanged.
 
-It does not merge the two engines, provide a new mounting backend or make the
-standard payloads run simultaneously. It does not improve a game's compatibility
-or loading speed. A successful process handover is not proof of complete kernel
-hook restoration or of a game's subsequent launch. See [validation](docs/VALIDATION.md).
+This selector coordinates the existing managers. It does not merge their engines,
+run them simultaneously, or change a game's loading speed or compatibility.
 
-## Current development target
-
-| Component | Version used for the recorded prototype checks |
-|---|---|
-| PS5 firmware | 13.20 |
-| ShadowMount Plus | 1.7beta12 |
-| Kraken Mount | 0.4.4 |
-| Payload Manager | 0.6.5 |
-| PS5 payload SDK | 0.43 |
-
-These are tested development inputs, not a compatibility promise for other versions.
-Do not update console firmware for this project. The upstream references are pinned
-in [UPSTREAM.md](docs/UPSTREAM.md).
-
-## Build and local simulation
-
-**PS5 network address:** open `http://<PS5-IP>:8099/` from a computer to view the
-selector and its state. Switching commands are accepted only from the PS5-local
-browser, normally opened by the console tile. **18099 is not the PS5 port.**
-
-The host simulation uses the same C transition engine as the payload, with simulated
-hardware callbacks. Python 3 and a C compiler are needed; it never contacts a console.
-
-```sh
-python tools/build_core.py
-python tests/test_core.py
-python tools/preview.py
-```
-
-For this PC-only simulation, open `http://127.0.0.1:18099`. The page explicitly
-identifies simulation mode. This address does not connect to the PS5 or its ELF.
-
-For the PS5 ELF on Windows, install LLVM (including `ld.lld`), Python 3, GCC for
-the host core, and PS5 payload SDK v0.43. No dependencies are downloaded by the build.
-
-```powershell
-.\build.ps1 -SdkPath 'C:\path\to\ps5-payload-sdk'
-```
-
-Alternatively set `PS5_PAYLOAD_SDK`. Outputs are `dist/shadowkraken.elf` and
-`dist/SHA256SUMS.txt`; generated output is excluded from Git. The repository does
-not publish a binary release during this private preparation phase.
-
-## Console testing
-
-Follow the [manual test procedure](docs/TESTING.md). Use one manager at a time.
-Keep games and file operations closed before requesting a handover. This is a
-prototype to evaluate on an existing compatible setup, not an installer for a
-jailbreak or either mounter.
-
-The controller's HTTP port is **8099**. It registers its own tile `SKRK00001` and
-uses `/data/shadowkraken/`. These legacy internal identifiers remain stable for
-the local prototype; the display name is **ShadowKraken Switcher**. The first
-load does not switch managers. Do not add it to automatic startup for these tests.
+## Addresses
 
 | Address | Purpose |
 |---|---|
-| `http://<PS5-IP>:8099/` | PS5 selector over the network (state viewing) |
-| `http://127.0.0.1:8099/` on the PS5 | Console selector, including switching commands |
-| `http://127.0.0.1:18099/` on the PC | Optional PC simulation only |
+| `http://<PS5-IP>:8099/` | View the PS5 selector/state from a computer |
+| `http://127.0.0.1:8099/` on PS5 | Selector opened by the console tile; accepts switching commands |
+| `http://127.0.0.1:18099/` on PC | Optional PC-only simulation |
 
-Port 8099 serves the interface after the ELF has been loaded. It is not an ELF
-upload port; loading the ELF is done with your existing payload loader.
+**8099 is the PS5 interface port. 18099 is only the simulator.** Port 8099 is not
+an ELF upload port. The console tile is named **ShadowKraken**; this short name,
+`SKRK00001` and `/data/shadowkraken/` are retained from the tested build.
+LAN state reads are unauthenticated; commands are restricted to the console-local
+browser/origin. Keep the service on a trusted LAN.
 
-State reads are available on the LAN without authentication. Mutating requests
-are restricted to the console-local browser and origin. This is not a remotely
-authenticated administration service; keep the interface on a trusted LAN.
+## Build and checks
 
-## Status and contribution
+Python 3 and a C compiler are needed for PC checks. Building the ELF on Windows
+also needs LLVM (`clang`, `ld.lld`) and the free PS5 payload SDK **v0.43**.
+No Sony proprietary SDK or game data is used or distributed by this project.
 
-Read [VALIDATION.md](docs/VALIDATION.md) before treating a check as console evidence.
-The remaining tests include real games after handover in both directions, active
-USB images, controller navigation and rest/wake behavior. The separate visual
-preparation in this repository has not been installed over the current console build.
+```powershell
+.\build.ps1 -SdkPath 'C:\path\to\ps5-payload-sdk'
+python -m unittest discover -s tests -p 'test_*.py' -v
+```
 
-Before a future public release, follow [RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
-Do not include console logs, addresses, save data or game files in a report.
+Host checks only, on Windows/Linux/macOS:
 
-Code: **GPL-3.0-or-later**. Source assets and upstream references are credited in
-[CREDITS.md](CREDITS.md); license copies are in `LICENSES/`.
+```sh
+python tools/build_core.py
+python -m unittest discover -s tests -p 'test_*.py' -v
+python tools/preview.py
+```
+
+The simulator never contacts a console. Its normal server demonstrates idle
+handover; the separate close-dialog browser fixture simulates an open game.
+See [TESTING.md](docs/TESTING.md) and [release procedure](docs/RELEASE_CHECKLIST.md).
+
+## Development history
+
+0.1.5 is the first downloadable public baseline. Earlier internal prototypes,
+including the failed 0.1.2/0.1.3 attempts, are explained in
+[HISTORY.md](docs/HISTORY.md); their executables are not offered as releases.
+Future versions will get their own version, source tag, ELF and checksums.
+
+Code: **GPL-3.0-or-later**. [CREDITS.md](CREDITS.md), [LICENSES/](LICENSES/),
+[pinned upstream sources](docs/UPSTREAM.md). No games, keys, saves, console logs,
+upstream mounter executables or console firmware are bundled.

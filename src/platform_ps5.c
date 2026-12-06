@@ -5,6 +5,8 @@
 #include "platform.h"
 #include "version.h"
 #include "json.h"
+#include "manager_status.h"
+#include "game_name.h"
 #include <ps5/kernel.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -23,6 +25,7 @@
 #include <stddef.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
 static char selected_slot[256];
 extern int sceKernelGetAppInfo(int, void *);
 extern int sceKernelLoadStartModule(const char *, size_t, const void *, uint32_t, const void *, int *);
@@ -31,11 +34,36 @@ extern int sceUserServiceGetInitialUser(int *);
 extern int sceAppInstUtilInitialize(void);
 extern int sceAppInstUtilAppInstallAll(void *);
 extern int sceAppInstUtilTerminate(void);
+extern int sceLncUtilGetAppIdOfRunningBigApp(void);
+extern int sceLncUtilGetAppTitleId(uint32_t,char *);
+extern int sceLncUtilKillApp(uint32_t);
+extern int sceLncUtilInitialize(void);
+static pthread_once_t lnc_once=PTHREAD_ONCE_INIT;
+static int lnc_result=-1;
+static void init_lnc(void){lnc_result=sceLncUtilInitialize();}
+int sk_current_game(sk_game *game){
+    memset(game,0,sizeof(*game));game->app_id=(uint32_t)sceLncUtilGetAppIdOfRunningBigApp();
+    if(game->app_id==UINT32_MAX||sceLncUtilGetAppTitleId(game->app_id,game->title)||strlen(game->title)!=9)return 0;
+    if(strncmp(game->title,"PPSA",4)&&strncmp(game->title,"CUSA",4))return 0;
+    for(int i=4;i<9;++i)if(game->title[i]<'0'||game->title[i]>'9')return 0;
+    snprintf(game->name,sizeof(game->name),"%s",game->title);
+    char display[sizeof(game->name)];
+    if(!sk_game_name_lookup("",game->title,display,sizeof(display)))snprintf(game->name,sizeof(game->name),"%s",display);
+    return 1;
+}
+int sk_close_game(void *unused,uint32_t app_id,const char *title){
+    (void)unused;sk_game current;
+    pthread_once(&lnc_once,init_lnc);
+    if(lnc_result<0)return -1;
+    if(!sk_current_game(&current)||current.app_id!=app_id||strcmp(current.title,title))return -1;
+    /* Console application-close API only. No process signal, no save edits. */
+    return sceLncUtilKillApp(app_id);
+}
 typedef struct { char reserved[45]; char message[3075]; } notification;
 extern int sceKernelSendNotificationRequest(int, notification *, size_t, int);
 void sk_notify(void *unused, const char *text) {
     (void)unused; notification n; memset(&n,0,sizeof(n));
-    snprintf(n.message,sizeof(n.message),"ShadowKraken Switcher : %s",text);
+    snprintf(n.message,sizeof(n.message),"ShadowKraken : %s",text);
     sceKernelSendNotificationRequest(0,&n,sizeof(n),0);
     FILE *f=fopen(SK_DIR "/events.log","a");
     if(f){fprintf(f,"%llu %s\n",(unsigned long long)sk_clock(),text);fclose(f);}
@@ -64,20 +92,14 @@ static int http(int port,const char *method,const char *path,const char *body,ch
     p+=4;memmove(out,p,used-(size_t)(p-out)+1);return status;
 }
 static int object(const char *s,jt *t,int cap){int n=json_parse(s,t,cap);return n>0&&t[0].type=='{'?n:-1;}
-static int busy_api(int target,int *ready) {
+static int busy_api(int target,int *ready,int *game_busy) {
     char *buf=malloc(524288);jt *t=malloc(16384*sizeof(*t));int busy=0,n;
     *ready=0;if(!buf||!t){free(buf);free(t);return 1;}
     if(target==SK_KRAKEN){
         if(http(8097,"GET","/api/state",NULL,buf,524288)!=200||(n=object(buf,t,16384))<0)goto end;
-        int ver=jfield(buf,t,n,0,"version"),running=jfield(buf,t,n,0,"running"),ins=jfield(buf,t,n,0,"install"),wait=jfield(buf,t,n,0,"waiting");
-        if(ver<0||running<0||t[running].type!='['||ins<0)goto end;
-        *ready=wait<0||jeq(buf,t+wait,"null");
-        if(t[running].end-t[running].start>2)busy=1;
-        int r=jfield(buf,t,n,ins,"running"),c=jfield(buf,t,n,ins,"count");
-        /* count includes available packages; only running is an active install. */
-        (void)c;
-        if(r<0){*ready=0;goto end;}
-        busy|=jtruth(buf,t,r)||jtruth(buf,t,jfield(buf,t,n,0,"paused"))||jtruth(buf,t,jfield(buf,t,n,0,"busy"));
+        int running=0;
+        busy=sk_kraken_status(buf,ready,&running);
+        *game_busy|=running;
     }else{
         if(http(10101,"POST","/api/v1/version","{}",buf,524288)!=200||(n=object(buf,t,16384))<0||!jzero(buf,t,jfield(buf,t,n,0,"status")))goto end;
         int version=jfield(buf,t,n,0,"shadowmount_version");char version_text[96];
@@ -116,7 +138,7 @@ static int process_ports(int pid){
         }off+=(size_t)size;
     }if(log){fprintf(log,"mask %d\n",mask);fclose(log);}free(buf);return off==len?mask:-1;
 }
-sk_observation sk_observe(void) {
+static sk_observation observe_unlocked(void) {
     sk_observation o={0};int mib[4]={CTL_KERN,KERN_PROC,KERN_PROC_PROC,0};size_t len=0;
     if(sysctl(mib,4,NULL,&len,NULL,0)||!len||len>16*1024*1024)return o;
     size_t cap=len+len/2;unsigned char *p=malloc(cap);if(!p)return o;len=cap;
@@ -141,7 +163,7 @@ sk_observation sk_observe(void) {
      * plus exactly one otherwise-unidentified generic ELF establishes its PID.
      * Ambiguous candidates stay blocked. The PID is retained until it exits,
      * even if the manager closes HTTP early during shutdown. */
-    if(!o.shadow&&!o.kraken){int sr=0,kr=0;int kb=busy_api(SK_KRAKEN,&kr);int sb=0;if(!kr)sb=busy_api(SK_SHADOW,&sr);
+    if(!o.shadow&&!o.kraken){int sr=0,kr=0;int kb=busy_api(SK_KRAKEN,&kr,&o.game_busy);int sb=0;if(!kr)sb=busy_api(SK_SHADOW,&sr,&o.game_busy);
         if(kr||sr){if(generic_count!=1){o.known=0;return o;}
             if(kr){o.kraken=1;found_kraken=generic[0];o.kraken_ready=kr;o.operation_busy=kb;}
             else{o.shadow=1;found_shadow=generic[0];o.shadow_ready=sr;o.operation_busy=sb;}
@@ -159,17 +181,18 @@ sk_observation sk_observe(void) {
         int title=prefix(on,"/system_ex/app/")&&(prefix(from,"/data/shadowmount/")||prefix(from,"/data/krakenmount/")||prefix(from,"/mnt/usb")||prefix(from,"/mnt/shadowmnt/")||prefix(from,"/mnt/krakenmount/"));
         if(image||title){++o.mounts;if(ml)fprintf(ml,"%s | %s | %s\n",m[i].f_fstypename,from,on);}
     }if(ml)fclose(ml);free(m);o.known=1;
-    if(o.shadow)o.operation_busy|=busy_api(SK_SHADOW,&o.shadow_ready);
-    if(o.kraken)o.operation_busy|=busy_api(SK_KRAKEN,&o.kraken_ready);
+    if(o.shadow)o.operation_busy|=busy_api(SK_SHADOW,&o.shadow_ready,&o.game_busy);
+    if(o.kraken)o.operation_busy|=busy_api(SK_KRAKEN,&o.kraken_ready,&o.game_busy);
     return o;
 }
+sk_observation sk_observe(void){static pthread_mutex_t probe_lock=PTHREAD_MUTEX_INITIALIZER;pthread_mutex_lock(&probe_lock);sk_observation value=observe_unlocked();pthread_mutex_unlock(&probe_lock);return value;}
 /* Selection is resolved for every operation: never pin a PM slot across updates. */
-int sk_prepare(void *unused,int target) {
-    (void)unused;char buf[32768],path[128];jt t[1024];
-    if(http(8084,"GET","/api/v1/info",NULL,buf,sizeof(buf))!=200)return -1;
+static int prepare_target(int target,char *buf,jt *t) {
+    char path[128];
+    if(http(8084,"GET","/api/v1/info",NULL,buf,32768)!=200)return -1;
     int n=object(buf,t,1024);if(n<0||!jtruth(buf,t,jfield(buf,t,n,0,"ok"))||!jtruth(buf,t,jfield(buf,t,n,0,"enabled")))return -1;
     snprintf(path,sizeof(path),"/api/v1/status?id=%s",target==SK_SHADOW?"shadowmountplus":"kraken-mount");
-    if(http(8084,"GET",path,NULL,buf,sizeof(buf))!=200||(n=object(buf,t,1024))<0)return -1;
+    if(http(8084,"GET",path,NULL,buf,32768)!=200||(n=object(buf,t,1024))<0)return -1;
     int slots=jfield(buf,t,n,0,"slots"),chosen=-1,repo=0,total=0;
     if(!jtruth(buf,t,jfield(buf,t,n,0,"ok"))||slots<0||t[slots].type!='[')return -1;
     for(int i=slots+1;i<n&&t[i].start<t[slots].end;++i)if(t[i].parent==slots&&t[i].type=='{'){
@@ -179,6 +202,11 @@ int sk_prepare(void *unused,int target) {
     }
     if(chosen<0||repo>1||(!repo&&total!=1))return -1;
     return jstr(buf,t,jfield(buf,t,n,chosen,"slot"),selected_slot,sizeof(selected_slot));
+}
+int sk_prepare(void *unused,int target) {
+    (void)unused;char *buf=malloc(32768);jt *t=malloc(1024*sizeof(*t));
+    if(!buf||!t){free(buf);free(t);return -1;}
+    int rc=prepare_target(target,buf,t);free(buf);free(t);return rc;
 }
 int sk_stop(void *unused,int target) {
     (void)unused;sk_observation o=sk_observe();
@@ -221,7 +249,7 @@ int sk_tile(void) {
         if(access(SK_DIR "/tile.ok",F_OK)==0&&file_matches("/user/app/SKRK00001/sce_sys/icon0.png",sk_icon,sk_icon_len))return 0;
     }
     mkdir(base,0755);mkdir("/user/app/SKRK00001/sce_sys",0755);
-    static const char param[]="{\"titleId\":\"SKRK00001\",\"applicationCategoryType\":65536,\"deeplinkUri\":\"http://127.0.0.1:8099/\",\"localizedParameters\":{\"defaultLanguage\":\"en-US\",\"en-US\":{\"titleName\":\"ShadowKraken Switcher\"},\"fr-FR\":{\"titleName\":\"ShadowKraken Switcher\"}}}";
+    static const char param[]="{\"titleId\":\"SKRK00001\",\"applicationCategoryType\":65536,\"deeplinkUri\":\"http://127.0.0.1:8099/\",\"localizedParameters\":{\"defaultLanguage\":\"en-US\",\"en-US\":{\"titleName\":\"ShadowKraken\"},\"fr-FR\":{\"titleName\":\"ShadowKraken\"}}}";
     if(put("/user/app/SKRK00001/sce_sys/param.json",param,sizeof(param)-1)||put("/user/app/SKRK00001/sce_sys/icon0.png",sk_icon,sk_icon_len))return -1;
     if(sceAppInstUtilInitialize())return -1;
     uint32_t h=0;int (*title_dir)(const char *,const char *,void *)=NULL;

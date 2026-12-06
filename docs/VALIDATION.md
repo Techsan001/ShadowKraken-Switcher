@@ -1,43 +1,69 @@
-# Validation record
+# Validation — first public baseline 0.1.5
 
-Keep host simulation, console service responses and actual game behavior separate.
+Recorded on **6 December 2026**. PC fixtures, console observations and user game
+tests are distinguished below. Private raw logs and machine addresses are not included.
 
-## Private repository preparation
+## Exact distributed binary
 
-The renamed checkout compiled with LLVM and PS5 payload SDK 0.43 on Windows.
-Its host core compiled with GCC and all 18 C-engine tests passed. The renamed
-ELF has not been installed or run on a PS5. Host CI has no console access and
-does not publish binaries. The earlier browser results below are not repeated
-or claimed for this renamed checkout.
+The public checkout rebuilds the exact bytes installed for the real 0.1.5 trial.
 
-## Recorded prototype checks — 6 December 2026
+- Version: **0.1.5**.
+- ELF size: **1,452,080 bytes**.
+- SHA-256: `b0648a0f1a2d6f60d732afa47d1de74d82cee786f4186339531aab37ad26fc4b`.
+- LLVM + free PS5 payload SDK v0.43; warnings treated as errors.
+- The tested short UI/tile name **ShadowKraken** is retained to keep this binary identical.
 
-- 18 tests exercised the actual compiled C transition engine on Windows: round
-  trip, busy game refusal, duplicate clicks/managers, unknown state, remaining
-  mounts, timeouts, delayed launch and unexpected process changes.
-- An isolated headless PC browser exercised the earlier selector's images,
-  delay controls, accepted-choice close state and reopening. This was not a PS5
-  controller navigation test. The renamed copy in this repository needs its own
-  browser check.
-- Earlier console build 0.1.0, firmware 13.20: idle transitions
-  Kraken → ShadowMount Plus (6.11 s), ShadowMount Plus → Kraken (7.11 s),
-  Kraken → ShadowMount Plus (6.12 s). These timings include the configured delay.
-  Process/API disappearance was observed before the next manager's launch.
-- Console build 0.1.1: the combined icon was read back and matched its local
-  SHA-256. ShadowMount remained active; no new game or switching test was run
-  for that visual update.
+## Host checks
 
-The original private logs are deliberately not included. They contain machine-
-specific information and do not certify another build. Renaming and packaging
-this repository does not turn the earlier checks into new console validation.
+- 40 Python-driven tests exercise the compiled C code: handover state machine,
+  confirmation expiry/target matching, same-application pinning, one close call,
+  closure observations, operation/unknown-state refusal, timeout retention,
+  Kraken game-pause versus actual work, installed/mounted names, language fallback,
+  Unicode decoding, identifier matching, path and buffer bounds.
+- An isolated Chromium fixture exercises the actual HTML/JS with simulated HTTP:
+  game name above the button and in confirmation, focus on Cancel, Escape cancel,
+  no close command before confirmation, rejection keeps the dialog, accepted
+  confirmation closes the card, and no JavaScript exceptions.
+- These fixtures do not access a PS5. The idle simulator is also checked separately.
 
-## Not yet established
+## Console setup
 
-- Reliable game launch, play, exit and subsequent handover in both directions.
-- Cleanup for all active USB image formats, kernel hooks and title metadata.
-- Controller navigation and tile behavior across cold boot, rest and wake.
-- Recovery after a crash, interrupted operation, changed firmware or newer API.
-- General firmware compatibility or safety for consoles other than the recorded setup.
+| Component | Version |
+|---|---|
+| Firmware | 13.20 |
+| ShadowMount Plus | 1.7beta12 |
+| Kraken Mount | 0.4.4 |
+| Payload Manager | 0.6.6 |
 
-See TESTING.md for the pending manual checks. This is experimental code, not a
-claim of a supported upstream lifecycle contract.
+The first internal idle prototypes also used Payload Manager 0.6.5.
+This is one tested setup, not a promise for every version or console.
+
+## Real trials
+
+| Build / test | Evidence and observed result |
+|---|---|
+| 0.1.0, idle handover | Three recorded transitions, ~6.1 / 7.1 / 6.1 s including the delay |
+| 0.1.4, Crisis Core PPSA07810 under Kraken → ShadowMount | User confirmed closure; game disappeared before Kraken stop; manager disappeared; 3.206 s delay; ShadowMount ready; total ~5.8 s after close call |
+| 0.1.4, Little Nightmares III PPSA05143 under ShadowMount → Kraken | User confirmed closure; game disappeared before manager stop; ShadowMount disappeared; 3.209 s delay; Kraken ready; total ~8.8 s after close call |
+| Games after handover | User launched Little Nightmares III and Crash Bandicoot 4 |
+| 0.1.5, Crash Bandicoot 4 → ShadowMount | User saw the game name, confirmed closure and reported successful handover |
+| 0.1.5, ASTRO BOT → Kraken | User saw “Jeu ouvert : ASTRO BOT” and the named confirmation, then reported game closure and Kraken startup |
+
+0.1.4 observations combined controller state, manager-specific APIs, process
+disappearance and event logs. Only one manager was observed active at a time.
+0.1.5 name/confirmation trials are the user's direct console report; they are
+not presented as a fresh raw-log capture of each step. The controller deployment
+verified the ELF hash, served UI, unchanged manager process and unchanged autoload.
+The installed Little Nightmares name was additionally read from app metadata
+and checked through the compiled resolver.
+
+## Remaining limits
+
+- Short game launches/handover do not prove full playthroughs or performance.
+- Save compatibility and unsaved-progress recovery are not established by these checks.
+- Not every USB image type, stale mount, complete kernel-hook restoration or
+  low-space case was tested.
+- Rest/wake, cold boot, interrupted handover and power-loss recovery need separate tests.
+- New firmware/manager APIs can change assumptions; do not update firmware for this tool.
+
+Earlier failed prototypes are documented in [HISTORY.md](HISTORY.md), without downloads.

@@ -1,42 +1,65 @@
-# ShadowKraken Switcher — expérimental
+# ShadowKraken Switcher — 0.1.5
 
-Petit sélecteur PS5 entre ShadowMount Plus et Kraken Mount, développé avec l'aide
-d'**OpenAI Codex** à partir d'un besoin concret de l'utilisateur.
+**Première version publique de base, expérimentale**, développée avec l'aide
+d'**OpenAI Codex**. Le mainteneur a réalisé les essais sur sa PS5.
 
-Il montre quel gestionnaire est détecté. Un bouton propose de lancer l'autre :
-arrêt propre demandé, attente de disparition du processus et des montages observés,
-délai réglable (3 secondes par défaut), puis lancement via Payload Manager.
-Le choix revient à l'accueil et les étapes apparaissent dans les notifications.
+Une seule tuile **ShadowKraken**, dans Contenu multimédia, permet de passer
+entre ShadowMount Plus et Kraken Mount. Le sélecteur indique le gestionnaire
+actif et propose l'autre. Le nom du jeu ouvert apparaît au-dessus du bouton
+et dans la confirmation, y compris pour les jeux installés identifiés par PPSA.
 
-Ce programme conserve les deux payloads existants. Il ne fusionne pas leurs
-moteurs et ne les fait pas tourner simultanément. Il ne change ni les jeux,
-ni leurs sauvegardes, ni la séquence automatique de Payload Manager.
+Si un jeu tourne, le bouton propose de le fermer puis de basculer. La confirmation
+nomme le jeu : Annuler ne ferme rien. Après confirmation, sa fermeture est vérifiée,
+puis le gestionnaire est arrêté proprement. Le sélecteur attend la disparition
+observée du processus et des montages, laisse le délai choisi (3 secondes par
+défaut), puis lance l'autre gestionnaire. Les étapes apparaissent en notifications.
+La progression non sauvegardée peut être perdue en fermant le jeu.
 
-## État actuel
+## Télécharger et installer
 
-Le moteur C a des tests sur PC. Des basculements sans jeu ont été observés sur
-une PS5 en 13.20, avec ShadowMount Plus 1.7beta12 et Kraken 0.4.4.
-Cela ne valide pas encore les jeux après basculement, tous les montages USB,
-la restauration complète des hooks ou le retour de veille.
+[Release v0.1.5](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.5)
 
-Le dépôt reste **privé jusqu'aux derniers essais et à une décision explicite de
-publication**. Il n'y a pas de release binaire à ce stade. Le renommage de cette
-copie préparée n'a pas été déployé sur la console.
+Prenez le ZIP d'installation : il contient `shadowkraken.elf`, le guide et les
+licences. Le ELF seul est aussi disponible, avec les mêmes octets. Vérifiez le
+SHA-256 avec `SHA256SUMS.txt`. Les archives « Source code » ne sont pas des PKG.
 
-## Compilation et essais
+**C'est un payload ELF, pas un PKG.** Le guide [INSTALL.md](INSTALL.md) détaille
+la copie initiale, le chargement, l'ouverture de la tuile et le retour à l'ancien
+ELF. Le jailbreak, les gestionnaires et Payload Manager doivent être déjà présents.
 
-**Sur le réseau :** ouvrez `http://<IP-PS5>:8099/` pour consulter le sélecteur
-et son état. Sur la console, la tuile ouvre `http://127.0.0.1:8099/` et permet
-les commandes de basculement. Le port **18099** sert uniquement à la simulation
-sur PC : ce n'est pas le port de la PS5. Le port 8099 sert l'interface après le
-chargement du ELF ; il ne sert pas à envoyer le ELF à la console.
+## Essais réalisés
 
-Les commandes sont dans le [README principal](../README.md). La simulation locale
-ne commande pas la console. Les essais PS5 restent manuels et doivent suivre
-[TESTING.md](TESTING.md), avec un jeu fermé avant chaque basculement.
+Le 6 décembre 2026 sur PS5 **13.20**, ShadowMount Plus **1.7beta12**, Kraken
+Mount **0.4.4** et Payload Manager **0.6.6** :
 
-Le nom de la tuile devient ShadowKraken Switcher ; les identifiants techniques
-historiques `/data/shadowkraken/`, `SKRK00001` et le port 8099 sont conservés.
-Il s'agit d'un projet distinct de l'ancien ShadowKraken de MNeroba/Ribelio.
+- Crisis Core fermé automatiquement après confirmation, puis passage de Kraken à ShadowMount.
+- Little Nightmares III fermé après confirmation, puis retour à Kraken.
+- Lancement de Little Nightmares III et de Crash Bandicoot 4 après basculement.
+- En 0.1.5 : nom de Crash puis d'ASTRO BOT affiché, confirmation correcte,
+  fermeture des jeux et passage dans les deux sens confirmés par l'utilisateur.
 
-Les crédits, les licences et les limites sont fournis avec les sources.
+Les journaux et processus ont confirmé les transitions 0.1.4, avec environ
+3,2 secondes d'attente avant le nouveau lancement. La 0.1.5 ajoute les noms et
+a été essayée en usage réel. [Détail et limites des essais](VALIDATION.md).
+Cela ne valide pas toutes les consoles, toutes les images USB, de longues
+sessions de jeu, les sauvegardes ni les cycles veille/réveil.
+
+## Ports et comportement
+
+Sur ordinateur : `http://<IP-PS5>:8099/` permet de consulter le sélecteur.
+Sur la PS5 : la tuile ouvre `http://127.0.0.1:8099/` et autorise les commandes.
+**18099 sert seulement à la simulation PC.** 8099 ne sert pas à envoyer le ELF.
+
+La séquence automatique de Payload Manager n'est pas modifiée. Les deux moteurs
+restent distincts et ne sont pas lancés ensemble. Une opération en cours,
+un état inconnu ou un arrêt incomplet bloque le basculement. Le nom de tuile
+ShadowKraken et les identifiants historiques sont conservés.
+
+## Versions précédentes
+
+Les prototypes sont expliqués dans [HISTORY.md](HISTORY.md), y compris les causes
+des échecs et leurs corrections. Leurs exécutables ne sont pas proposés.
+**0.1.5 est le point de départ des releases publiques.**
+
+Crédits et licences : [CREDITS.md](../CREDITS.md). Projet indépendant des auteurs
+des gestionnaires ; ni Sony ni OpenAI ne le publient officiellement.

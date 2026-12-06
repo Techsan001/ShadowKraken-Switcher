@@ -12,4 +12,4 @@ jobs:
           python-version: '3.12'
       - run: python tools/prepare_assets.py
       - run: python tools/build_core.py
-      - run: python tests/test_core.py
+      - run: python -m unittest discover -s tests -p 'test_*.py' -v

@@ -4,6 +4,9 @@
 #include "core.h"
 #define SK_DIR "/data/shadowkraken"
 #define SK_PORT 8099
+typedef struct {uint32_t app_id;char title[16];char name[256];} sk_game;
+int sk_current_game(sk_game *);
+int sk_close_game(void *,uint32_t,const char *);
 uint64_t sk_clock(void);
 sk_observation sk_observe(void);
 int sk_prepare(void *, int target);

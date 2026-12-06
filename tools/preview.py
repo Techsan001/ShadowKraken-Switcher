@@ -1,8 +1,9 @@
 """Local UI + the actual compiled C switch engine, with simulated hardware only."""
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
-import ctypes as C,json,time,threading,argparse,sys
+import ctypes as C,json,time,threading,argparse,sys,re
 ROOT=Path(__file__).resolve().parents[1]
+VERSION=re.search(r'SK_VERSION "([^"]+)"',(ROOT/'src/version.h').read_text()).group(1)
 class Observation(C.Structure):
     _fields_=[(s,C.c_int) for s in 'known shadow kraken game_busy operation_busy mounts shadow_ready kraken_ready'.split()]
 class Core(C.Structure):
@@ -37,7 +38,7 @@ class Engine:
     def state(self):
         o=self.obs;s=self.core
         blocked=bool(o.game_busy or o.operation_busy or o.shadow>1 or o.kraken>1 or (o.shadow and o.kraken) or (not o.shadow and not o.kraken and o.mounts))
-        return dict(version='0.1.1',simulation=True,known=bool(o.known),active='both' if o.shadow and o.kraken else 'shadow' if o.shadow else 'kraken' if o.kraken else 'none',busy=bool(self.lib.sk_busy(C.byref(s))),blocked=blocked,delay=s.delay,phase=s.phase,mounts=o.mounts,message=bytes(s.message).decode(),error=bytes(s.message).decode() if s.phase==6 else '',notifications=self.notifications[-5:])
+        return dict(version=VERSION,simulation=True,known=bool(o.known),active='both' if o.shadow and o.kraken else 'shadow' if o.shadow else 'kraken' if o.kraken else 'none',busy=bool(self.lib.sk_busy(C.byref(s))),blocked=blocked,game_busy=bool(o.game_busy),can_close_game=False,game_name='',delay=s.delay,phase=s.phase,mounts=o.mounts,message=bytes(s.message).decode(),error=bytes(s.message).decode() if s.phase==6 else '',notifications=self.notifications[-5:])
 ENGINE=Engine()
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*_):pass

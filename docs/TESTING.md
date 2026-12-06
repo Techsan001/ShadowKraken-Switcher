@@ -1,40 +1,36 @@
-# Manual checks before a public preview
+# Test procedure and remaining coverage
 
-Record exact firmware, manager versions, Payload Manager version, build hash,
-game source format and observed result. Never infer game success from an API alone.
-Keep private logs locally; redact them before sharing.
+Record firmware, manager versions, source format and exact ELF SHA-256.
+[VALIDATION.md](VALIDATION.md) records completed trials; this is a repeatable checklist.
 
-## Host checks
+## Host
 
-1. Build the host core and run `python tests/test_core.py`.
-2. Run the simulator and inspect the selector at 1280 × 720. Changing the delay
-   must leave it open; accepting a switch must close its card and report steps.
-3. Optionally run `node tests/ui.cjs` against a separate Chromium test instance
-   with CDP on 127.0.0.1:18098. Do not attach this test to a personal browser session.
-4. Build the PS5 ELF from this checkout; record `dist/SHA256SUMS.txt`.
+1. Build with `python tools/build_core.py`.
+2. Run `python -m unittest discover -s tests -p 'test_*.py' -v` (40 tests at 0.1.5).
+3. The idle simulator is `python tools/preview.py`, on PC port 18099 only.
+4. Browser fixtures use a separate Chromium instance with CDP on 127.0.0.1:18098.
+   `tests/ui.cjs` uses the idle simulator; `tests/ui-close.cjs` injects simulated
+   HTTP responses into the real HTML/JS. Never attach these to a personal browser.
+5. Build the PS5 ELF, record its hash and compare the release manifest.
 
-## Console checks — pending
+## Console
 
-1. Keep the existing working payloads, settings and saves. Close all games and
-   manager file operations. Record the original autoload configuration.
-2. Load only one controller instance with an existing compatible ELF loader.
-   For bootstrap, place its built ELF at `/data/shadowkraken/shadowkraken.elf`
-   using the existing file-transfer workflow, then load that ELF. The controller
-   registers its own tile while idle. Do not add it to autoload during these tests.
-3. Open its tile. Confirm the detected manager and target button. Change delay
-   without launching anything. Test controller focus and cancel/back behavior.
-4. With ShadowMount active and no game running, select Kraken. Confirm stop,
-   cleanup wait, delay, launch and ready notifications. Check only one manager
-   remains. Do not force an unmount or kill a manager to make a check pass.
-5. Launch a previously working game manually, play, then fully close it.
-   Confirm the same save/settings remain available. Record source and result.
-6. Repeat Kraken → ShadowMount, then game launch/play/exit. Include USB-mounted
-   images, not just idle managers. A game failing after handover is a failed check.
-7. Verify the selector refuses switching during a game or file operation.
-8. Test rest/wake and cold boot separately, without changing autoload to hide an
-   error. Observe whether the selector and active manager recover normally.
-9. Compare the original startup sequence and game data afterwards.
+1. Preserve the existing working payloads, settings and saves. Install the
+   controller with games/file operations closed, following INSTALL.md.
+2. Check active-manager detection, delay controls, controller focus and cancel/back.
+3. With Kraken active, manually launch a previously working game. Return to Home
+   without closing it. Open ShadowKraken and check its displayed name.
+4. Choose the other manager. Cancel once: no game should close. Reopen the choice,
+   verify the named confirmation, then accept when ready to close the game.
+5. Observe game closure **before** manager stop, manager/process cleanup, the
+   configured delay, and only then the other manager ready. Check errors/timeouts.
+6. Manually launch a working game under the new manager. Record its actual launch
+   or gameplay separately from the service's reported state.
+7. Repeat in the reverse direction, including an installed game with central appmeta.
+8. Test file-operation/unknown-state refusals separately; do not terminate a real
+   transfer just to test a button. Confirm autoload remains unchanged.
+9. Rest/wake, cold boot, USB image variants, long sessions, saves and power-loss
+   recovery remain separate checks and are not implied by a successful handover.
 
-Stop on an unknown/ambiguous state, retained mounts or failed cleanup. Record the
-result and return to the console's normal recovery procedure; do not loop launches.
-These checks do not prove every kernel teardown or power-loss case.
+Keep raw console logs and addresses private. Publish only a redacted result,
+versions and hashes. Do not force-unmount or kill managers to make a test pass.
