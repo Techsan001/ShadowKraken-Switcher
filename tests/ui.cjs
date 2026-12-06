@@ -15,7 +15,7 @@ const fs=require('fs');const path=require('path');const root=path.resolve(__dirn
  assert(info.title==='ShadowKraken'&&info.buttons.length===1&&info.buttons[0].includes('Kraken Mount')&&info.images&&!info.overflow,'Initial selector incorrect: '+JSON.stringify(info));
  const screenshot=await cmd('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(root,'evidence','selector.png'),Buffer.from(screenshot.data,'base64'));
  await ev(`document.getElementById('more').click()`);await sleep(400);
- assert(await ev(`document.getElementById('delay').textContent==='4 secondes'&&!document.body.classList.contains('closed')`),'Changing delay closed selector');
+ assert(await ev(`document.getElementById('delay').textContent==='4 s'&&!document.body.classList.contains('closed')`),'Changing delay closed selector');
  await ev(`document.getElementById('less').click()`);await sleep(400);
  await ev(`document.querySelector('.choice').click()`);await sleep(400);
  assert(await ev(`document.body.classList.contains('closed')`),'Selector not closed after accepted choice');

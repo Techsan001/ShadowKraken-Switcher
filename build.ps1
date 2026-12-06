@@ -12,7 +12,7 @@ try {
     $linker=Join-Path (Split-Path $compiler) 'ld.lld.exe'
     $target=Join-Path $SdkPath 'target'
     $objects=@()
-    foreach($name in @('core','closeflow','manager_status','game_name','platform_ps5','main_ps5')) {
+    foreach($name in @('core','closeflow','manager_status','game_name','i18n','platform_ps5','main_ps5')) {
         $obj="build/$name.o"; $objects+=$obj
         & $compiler -target x86_64-sie-ps5 -isysroot $SdkPath -isystem "$target/include" -Ibuild -Isrc -fno-stack-protector -fno-plt -femulated-tls -fstack-usage -Wframe-larger-than=32768 -O2 -Wall -Wextra -Werror -Wno-unused-function -c "src/$name.c" -o $obj
         if ($LASTEXITCODE -ne 0) { throw "Compilation echouee: $name" }
@@ -22,5 +22,5 @@ try {
     (Get-FileHash -LiteralPath dist/shadowkraken.elf -Algorithm SHA256).Hash.ToLowerInvariant()+'  shadowkraken.elf' | Set-Content -LiteralPath dist/SHA256SUMS.txt -Encoding ascii
     python tools/build_core.py --compiler $HostCompiler
     if ($LASTEXITCODE -ne 0) { throw 'Compilation du moteur de simulation echouee' }
-    Write-Output 'ShadowKraken Switcher 0.1.5 experimental: PS5 ELF and host core built.'
+    Write-Output 'ShadowKraken Switcher 0.1.6 experimental: PS5 ELF and host core built.'
 } finally { Pop-Location }

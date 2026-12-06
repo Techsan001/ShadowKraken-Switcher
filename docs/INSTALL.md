@@ -1,11 +1,11 @@
-# Install / update — 0.1.5
+# Install / update — 0.1.6
 
 ## Français
 
 1. Utiliser une console déjà configurée avec un jailbreak compatible, **un seul**
    gestionnaire actif, ShadowMount Plus/Kraken Mount déjà présents et Payload Manager.
    Fermer les jeux et laisser finir les copies/installations pour la mise en place.
-2. Télécharger le ZIP **ShadowKraken-Switcher-v0.1.5.zip** depuis la release.
+2. Télécharger le ZIP **ShadowKraken-Switcher-v0.1.6.zip** depuis la release.
    Vérifier son SHA-256 avec le fichier `SHA256SUMS.txt` publié.
 3. Extraire le ZIP sur le PC. Le fichier utile est **shadowkraken.elf**.
    Ce n'est pas un PKG : ne pas passer par Package Installer.

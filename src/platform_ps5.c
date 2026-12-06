@@ -3,6 +3,7 @@
  * (drakmor), Payload Manager 0.6.6 (itsPLK), free ps5-payload-dev SDK.
  */
 #include "platform.h"
+#include "i18n.h"
 #include "version.h"
 #include "json.h"
 #include "manager_status.h"
@@ -38,6 +39,8 @@ extern int sceLncUtilGetAppIdOfRunningBigApp(void);
 extern int sceLncUtilGetAppTitleId(uint32_t,char *);
 extern int sceLncUtilKillApp(uint32_t);
 extern int sceLncUtilInitialize(void);
+extern int sceSystemServiceParamGetInt(int,int *);
+void sk_locale_refresh(void){int code=1;if(sceSystemServiceParamGetInt(1,&code))code=1;sk_set_console_language(code);}
 static pthread_once_t lnc_once=PTHREAD_ONCE_INIT;
 static int lnc_result=-1;
 static void init_lnc(void){lnc_result=sceLncUtilInitialize();}
@@ -231,7 +234,7 @@ void sk_home(void) {
     int (*launch)(const char *,void *)=(void *)kernel_dynlib_dlsym(-1,(uint32_t)h,"sceShellUIUtilLaunchByUri");
     if(!init||!launch)return;struct{uint32_t size,user;}args={8,0};init();
     if(sceUserServiceGetForegroundUser((int *)&args.user)||!args.user||args.user==UINT32_MAX)sceUserServiceGetInitialUser((int *)&args.user);
-    if(launch("pshomeui:navigateToHome?bootCondition=psButton",&args))sk_notify(NULL,"Retour automatique a l'accueil indisponible : appuyez sur Rond.");
+    if(launch("pshomeui:navigateToHome?bootCondition=psButton",&args))sk_notify(NULL,sk_text("home_failed"));
 }
 static int put(const char *path,const void *bytes,size_t size){FILE *f=fopen(path,"wb");if(!f)return -1;int ok=fwrite(bytes,1,size,f)==size&&!fflush(f);if(fclose(f))ok=0;chmod(path,0666);return ok?0:-1;}
 static int file_matches(const char *path,const unsigned char *expected,size_t size){

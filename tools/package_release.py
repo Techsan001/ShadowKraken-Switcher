@@ -40,7 +40,7 @@ def main():
     manifest_bytes=(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode()
     (output/'release-manifest.json').write_bytes(manifest_bytes)
     items={'shadowkraken.elf':elf,'release-manifest.json':manifest_bytes,'SHA256SUMS.txt':(sha(elf)+'  shadowkraken.elf\n').encode()}
-    for name in ('LICENSE','CREDITS.md','README.md','CHANGELOG.md','docs/INSTALL.md','docs/README.fr.md','docs/VALIDATION.md','docs/HISTORY.md','docs/SDK-SOURCE.md','docs/UPSTREAM.md'):
+    for name in ('LICENSE','CREDITS.md','README.md','CHANGELOG.md','docs/INSTALL.md','docs/README.fr.md','docs/VALIDATION.md','docs/HISTORY.md','docs/SDK-SOURCE.md','docs/UPSTREAM.md','docs/LOCALIZATION.md'):
         items[name]=(R/name).read_bytes()
     for path in (R/'LICENSES').glob('*'):
         if path.is_file():items['LICENSES/'+path.name]=path.read_bytes()

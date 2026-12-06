@@ -1,7 +1,10 @@
-# ShadowKraken Switcher — 0.1.5
+# ShadowKraken Switcher — 0.1.6
 
-**Première version publique de base, expérimentale**, développée avec l'aide
+**Version expérimentale**, développée avec l'aide
 d'**OpenAI Codex**. Le mainteneur a réalisé les essais sur sa PS5.
+
+La version **0.1.6** ajoute 24 langues choisies selon la langue de la console,
+ainsi que la version affichée dans le sélecteur. [Détails et portée des essais](LOCALIZATION.md).
 
 Une seule tuile **ShadowKraken**, dans Contenu multimédia, permet de passer
 entre ShadowMount Plus et Kraken Mount. Le sélecteur indique le gestionnaire
@@ -17,7 +20,7 @@ La progression non sauvegardée peut être perdue en fermant le jeu.
 
 ## Télécharger et installer
 
-[Release v0.1.5](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.5)
+[Release v0.1.6](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.6)
 
 Prenez le ZIP d'installation : il contient `shadowkraken.elf`, le guide et les
 licences. Le ELF seul est aussi disponible, avec les mêmes octets. Vérifiez le
@@ -28,6 +31,13 @@ la copie initiale, le chargement, l'ouverture de la tuile et le retour à l'anci
 ELF. Le jailbreak, les gestionnaires et Payload Manager doivent être déjà présents.
 
 ## Essais réalisés
+
+La 0.1.6 a passé 45 tests du moteur/résolveur/localisation, les 24 langues dans
+un navigateur isolé, les confirmations et le simulateur au repos. Sur la PS5,
+la détection du français, les ressources servies, le gestionnaire actif et le
+lancement automatique inchangés ont été vérifiés au repos. Les essais avec jeux
+ci-dessous concernent les versions antérieures ; ils n'ont pas été rejoués pour
+la localisation. Aucune langue de la console n'a été modifiée.
 
 Le 6 décembre 2026 sur PS5 **13.20**, ShadowMount Plus **1.7beta12**, Kraken
 Mount **0.4.4** et Payload Manager **0.6.6** :

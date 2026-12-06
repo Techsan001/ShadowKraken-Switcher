@@ -2,11 +2,15 @@
 
 <img src="assets/shadowkraken-icon-v2.png" alt="ShadowKraken Switcher" width="180">
 
-**0.1.5 — first basic public release. Experimental PS5 home-screen selector.**
+**0.1.6 — experimental PS5 home-screen selector, now in 24 languages.**
 
 **Première version publique de base : 0.1.5.** Fermeture confirmée du jeu et
 basculement testés sur une vraie PS5 dans les deux sens.
 [Présentation et installation en français](docs/README.fr.md).
+
+Version **0.1.6** adds automatic console-language localisation (24 languages)
+and the running version in the selector.
+See [localisation and test scope](docs/LOCALIZATION.md).
 
 Switch between **ShadowMount Plus** and **Kraken Mount** from one small selector.
 It shows the current manager and the open game's name. If a game is running,
@@ -21,7 +25,7 @@ Independent of the original mounters and of the separate
 
 ## Download and install
 
-[Release v0.1.5 — ELF, installation ZIP and checksums](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.5)
+[Release v0.1.6 — ELF, installation ZIP and checksums](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.6)
 
 - **ZIP:** ready-to-load `shadowkraken.elf`, installation guide, credits and licenses.
 - **Standalone ELF:** the same payload, with a versioned download filename.
@@ -44,9 +48,11 @@ Mount **0.4.4**, Payload Manager **0.6.6**:
 | Launch games after handover | Little Nightmares III and Crash Bandicoot 4 launched |
 | 0.1.5: Crash → ShadowMount, then ASTRO BOT → Kraken | Names shown in selector/confirmation; user confirmed game closure and both handovers |
 
-40 compiled C-engine/resolver tests run on PC. Separate browser tests exercise
-the real selector HTML/JS with simulated responses. The release ELF is byte-for-byte
-identical to the tested 0.1.5 console payload; SHA-256 is recorded in
+The current 0.1.6 has **45 compiled-core/resolver/localisation tests** and browser
+coverage of all 24 languages, close confirmations and the idle simulator. On the
+console, French language detection, served assets and preservation of the active
+manager/autoload were checked at idle; the game trials above remain 0.1.4/0.1.5
+observations. The release ELF matches the installed 0.1.6 payload; SHA-256 is in
 [VALIDATION.md](docs/VALIDATION.md).
 
 These are launch and handover checks, not long playthroughs or a promise for

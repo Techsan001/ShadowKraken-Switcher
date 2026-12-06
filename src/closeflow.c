@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "closeflow.h"
+#include "i18n.h"
 #include <string.h>
 #include <stdio.h>
 static int manager(const sk_observation *o){return o->shadow?SK_SHADOW:o->kraken?SK_KRAKEN:SK_NONE;}
@@ -16,15 +17,15 @@ int sk_close_begin(sk_close_flow *f,const sk_core *s,const sk_observation *o,int
 static void failure(sk_close_flow *f,sk_core *s,const sk_actions *a,const char *message){f->active=0;s->phase=SK_ERROR;snprintf(s->message,sizeof(s->message),"%s",message);if(a->notify)a->notify(a->context,message);}
 void sk_close_tick(sk_close_flow *f,sk_core *s,const sk_observation *o,uint64_t now,const sk_actions *a,sk_game_closer close_game){
  if(!f->active)return;
- if(!o->known||o->shadow+o->kraken!=1||manager(o)!=f->previous){failure(f,s,a,"Etat modifie : fermeture/basculement annule. Gestionnaire conserve.");return;}
- if(o->operation_busy){if(!f->attempted||now>=f->deadline)failure(f,s,a,"Le gestionnaire reste occupe : aucun payload arrete.");return;}
+ if(!o->known||o->shadow+o->kraken!=1||manager(o)!=f->previous){failure(f,s,a,sk_text("changed_retained"));return;}
+ if(o->operation_busy){if(!f->attempted||now>=f->deadline)failure(f,s,a,sk_text("work_retained"));return;}
  if(!f->attempted){
-  if(a->prepare(a->context,f->target)){failure(f,s,a,"Payload cible indisponible : jeu et gestionnaire conserves.");return;}
-  if(close_game(a->context,f->app_id,f->title)){failure(f,s,a,"Fermeture refusee ou jeu modifie. Aucun payload arrete.");return;}
-  f->attempted=1;f->deadline=now+20000;snprintf(s->message,sizeof(s->message),"Fermeture du jeu %s...",f->title);if(a->notify)a->notify(a->context,s->message);return;
+  if(a->prepare(a->context,f->target)){failure(f,s,a,sk_text("target_retained"));return;}
+  if(close_game(a->context,f->app_id,f->title)){failure(f,s,a,sk_text("close_retained"));return;}
+  f->attempted=1;f->deadline=now+20000;snprintf(s->message,sizeof(s->message),sk_text("closing"),f->title);if(a->notify)a->notify(a->context,s->message);return;
  }
- if(o->game_busy){f->stable=0;if(now>=f->deadline)failure(f,s,a,"Le jeu reste actif. Aucun payload arrete ; fermeture manuelle necessaire.");return;}
+ if(o->game_busy){f->stable=0;if(now>=f->deadline)failure(f,s,a,sk_text("timeout_retained"));return;}
  if(++f->stable<2)return;
  f->active=0;
- if(sk_request(s,o,f->target)!=202)failure(f,s,a,"Fermeture observee mais etat incompatible. Aucun payload arrete.");
+ if(sk_request(s,o,f->target)!=202)failure(f,s,a,sk_text("invalid_retained"));
 }

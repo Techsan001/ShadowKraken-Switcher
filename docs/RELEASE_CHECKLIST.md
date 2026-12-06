@@ -9,6 +9,9 @@ For each later version:
    final behavior. Keep the development history truthful.
 2. Build from the repository with the pinned SDK; run the compiled-core and
    browser checks. Run appropriate console trials and record the exact ELF hash.
+   For localisation changes, validate every catalogue and placeholder, the version
+   footer and Arabic RTL. Distinguish browser coverage from console-language tests;
+   do not change console settings merely to expand test coverage without consent.
 3. Review tracked files and history: no keys, credentials, private addresses,
    raw console logs, saves, games or machine-specific deployment scripts.
 4. Check credits and redistribution notices. Include the matching free SDK

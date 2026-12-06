@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later. Display metadata only. */
 #include "game_name.h"
+#include "i18n.h"
 #include "json.h"
 #include <stdio.h>
 static int title_valid(const char *s){
@@ -51,7 +52,8 @@ int sk_game_name_json(const char *s,const char *title,char *out,size_t cap){
     if(n<=0||t[0].type!='{')goto end;
     int id=jfield(s,t,n,0,"titleId"),lp=jfield(s,t,n,0,"localizedParameters");
     if(id<0||t[id].type!='"'||!jeq(s,t+id,title)||lp<0||t[lp].type!='{')goto end;
-    if(!localized(s,t,n,lp,"fr-FR",out,cap)){rc=0;goto end;}
+    if(!localized(s,t,n,lp,sk_title_tag(),out,cap)){rc=0;goto end;}
+    if(strcmp(sk_title_tag(),sk_title_fallback_tag())&&!localized(s,t,n,lp,sk_title_fallback_tag(),out,cap)){rc=0;goto end;}
     char lang[32];if(!jstr(s,t,jfield(s,t,n,lp,"defaultLanguage"),lang,sizeof(lang))&&!localized(s,t,n,lp,lang,out,cap)){rc=0;goto end;}
     if(!localized(s,t,n,lp,"en-US",out,cap)){rc=0;goto end;}
     for(int i=lp+1;i<n&&t[i].start<t[lp].end;++i)if(t[i].parent==lp&&t[i].type=='{'&&!text(s,t,jfield(s,t,n,i,"titleName"),out,cap)){rc=0;break;}

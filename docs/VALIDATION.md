@@ -1,4 +1,26 @@
-# Validation — first public baseline 0.1.5
+# Validation
+
+## Current 0.1.6 — 6 December 2026
+
+- ELF size: **1,698,544 bytes**.
+- SHA-256: `d823e719290f3a8a3ad109b13d3f2281fda41d243f8fe2d23cce195f7034d7c2`.
+- Built with LLVM and free PS5 payload SDK v0.43, warnings treated as errors.
+- 45 compiled-core/resolver/localisation tests passed, including all 31 console
+  language codes, metadata fallback and bounded translated notifications.
+- Browser fixtures passed all 24 catalogues, Arabic RTL, version visibility,
+  confirmation/cancel protections and 1280 × 720 layout. Separate close-dialog
+  and real idle-simulator fixtures passed; icons loaded and reopening worked.
+- Installed at idle on the same PS5 setup documented below. The API reported
+  version 0.1.6 and system language `fr`. The remote ELF was read back and hashed;
+  served HTML, JS and locale assets matched the embedded source.
+- The existing Kraken process, six observed mounts, 3-second delay and Payload
+  Manager configuration were preserved. No game was opened/closed and no mounter
+  was switched by this deployment. The old 0.1.5 ELF was backed up.
+- French detection is a console API observation. Other languages were browser
+  fixtures; console languages were not changed and there was no native-speaker
+  review of all translations. Game handover trials below belong to 0.1.4/0.1.5.
+
+## Historical first public baseline 0.1.5
 
 Recorded on **6 December 2026**. PC fixtures, console observations and user game
 tests are distinguished below. Private raw logs and machine addresses are not included.

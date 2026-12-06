@@ -11,9 +11,11 @@ class Core(C.Structure):
 CALL=C.CFUNCTYPE(C.c_int,C.c_void_p,C.c_int);NOTE=C.CFUNCTYPE(None,C.c_void_p,C.c_char_p)
 class Actions(C.Structure):_fields_=[('context',C.c_void_p),('prepare',CALL),('stop',CALL),('launch',CALL),('notify',NOTE)]
 class Engine:
-    def __init__(self):
+    def __init__(self,language=2):
         name='shadowkraken-core.dll' if sys.platform=='win32' else 'libshadowkraken-core.dylib' if sys.platform=='darwin' else 'libshadowkraken-core.so'
         self.lib=C.CDLL(str(ROOT/'build'/name))
+        self.lib.sk_set_console_language.argtypes=[C.c_int];self.lib.sk_set_console_language(language)
+        self.lib.sk_locale_tag.restype=C.c_char_p
         self.lib.sk_init.argtypes=[C.POINTER(Core),C.c_int]
         self.lib.sk_request.argtypes=[C.POINTER(Core),C.POINTER(Observation),C.c_int]
         self.lib.sk_tick.argtypes=[C.POINTER(Core),C.POINTER(Observation),C.c_uint64,C.POINTER(Actions)]
@@ -38,7 +40,7 @@ class Engine:
     def state(self):
         o=self.obs;s=self.core
         blocked=bool(o.game_busy or o.operation_busy or o.shadow>1 or o.kraken>1 or (o.shadow and o.kraken) or (not o.shadow and not o.kraken and o.mounts))
-        return dict(version=VERSION,simulation=True,known=bool(o.known),active='both' if o.shadow and o.kraken else 'shadow' if o.shadow else 'kraken' if o.kraken else 'none',busy=bool(self.lib.sk_busy(C.byref(s))),blocked=blocked,game_busy=bool(o.game_busy),can_close_game=False,game_name='',delay=s.delay,phase=s.phase,mounts=o.mounts,message=bytes(s.message).decode(),error=bytes(s.message).decode() if s.phase==6 else '',notifications=self.notifications[-5:])
+        return dict(version=VERSION,language=self.lib.sk_locale_tag().decode(),simulation=True,known=bool(o.known),active='both' if o.shadow and o.kraken else 'shadow' if o.shadow else 'kraken' if o.kraken else 'none',busy=bool(self.lib.sk_busy(C.byref(s))),blocked=blocked,game_busy=bool(o.game_busy),can_close_game=False,game_name='',delay=s.delay,phase=s.phase,mounts=o.mounts,message=bytes(s.message).decode(),error=bytes(s.message).decode() if s.phase==6 else '',notifications=self.notifications[-5:])
 ENGINE=Engine()
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*_):pass
@@ -49,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
         path=self.path.split('?')[0]
         with ENGINE.lock:
             if path=='/api/state':return self.respond(200,ENGINE.state())
-        files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/shadow.png':('shadow.png','image/png'),'/kraken.png':('kraken.png','image/png'),'/icon.png':('icon.png','image/png')}
+        files={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','application/javascript'),'/locales.js':('locales.js','application/javascript'),'/shadow.png':('shadow.png','image/png'),'/kraken.png':('kraken.png','image/png'),'/icon.png':('icon.png','image/png')}
         if path in files:
             name,mime=files[path];return self.respond(200,(ROOT/'web'/name).read_bytes(),mime)
         self.respond(404,{'error':'Introuvable'})
@@ -70,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
                 ENGINE.core.delay=delay;return self.respond(200,ENGINE.state())
         return self.respond(404,{'error':'Introuvable'})
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=18099);args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=18099);p.add_argument('--language',type=int,default=2);args=p.parse_args();ENGINE.lib.sk_set_console_language(args.language)
     def loop():
         while True:ENGINE.tick();time.sleep(.1)
     threading.Thread(target=loop,daemon=True).start()
