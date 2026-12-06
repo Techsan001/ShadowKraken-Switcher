@@ -15,11 +15,13 @@ def archive(path,items):
 def main():
     p=argparse.ArgumentParser();p.add_argument('--sdk-source',type=Path,required=True);a=p.parse_args()
     if git('status','--porcelain').strip():raise SystemExit('Commit and review the source first; working tree must be clean')
-    version=re.search(r'SK_VERSION "([0-9.]+)"',(R/'src/version.h').read_text()).group(1)
+    version=re.search(r'SK_VERSION "([0-9.]+)"',(R/'src/version.h').read_text(encoding='utf-8')).group(1)
     commit=git('rev-parse','HEAD').decode().strip();tag='v'+version
-    output=R/'dist'/('release-'+tag);output.mkdir(exist_ok=False)
+    output=R/'dist'/('release-'+tag)
+    if output.exists():assert not any(output.iterdir()),'Release staging already contains files; refusing overwrite'
+    output.mkdir(exist_ok=True)
     elf=(R/'dist/shadowkraken.elf').read_bytes();assert elf[:4]==b'\x7fELF'
-    expected=re.search(r'SHA-256: `([a-f0-9]{64})`',(R/'docs/VALIDATION.md').read_text()).group(1)
+    expected=re.search(r'SHA-256: `([a-f0-9]{64})`',(R/'docs/VALIDATION.md').read_text(encoding='utf-8')).group(1)
     assert sha(elf)==expected,'Built ELF differs from the documented tested artifact'
     sdk=a.sdk_source.resolve();assert (sdk/'LICENSE').is_file() and (sdk/'Makefile').is_file() and (sdk/'crt').is_dir()
     sdk_items={}
