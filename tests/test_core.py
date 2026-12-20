@@ -31,6 +31,60 @@ class SwitchTests(unittest.TestCase):
         self.e.obs.known=0;self.assertEqual(self.request(),409)
     def test_both_managers(self):
         self.e.obs.kraken=1;self.assertEqual(self.request(),409)
+    def pair(self):
+        self.e.obs=Observation(1,1,1,0,0,4,1,1)
+    def keep(self,target):
+        return self.e.lib.sk_request_keep(C.byref(self.e.core),C.byref(self.e.obs),target)
+    def test_keep_only_stops_the_other_manager_in_either_direction(self):
+        for target in (1,2):
+            with self.subTest(target=target):
+                self.setUp();self.pair()
+                self.assertEqual(self.keep(target),202)
+                self.assertEqual(self.keep(target),409)
+                self.tick()
+                self.assertEqual(self.e.events,[('stop_other',3-target)])
+                self.assertEqual(self.e.state()['active'],'both')
+                if target==1:self.e.obs.kraken=self.e.obs.kraken_ready=0
+                else:self.e.obs.shadow=self.e.obs.shadow_ready=0
+                self.tick()
+                self.assertTrue(self.e.state()['busy'])
+                self.tick()
+                self.assertEqual(self.e.core.phase,5)
+                self.assertEqual(self.e.state()['active'],('shadow','kraken')[target-1])
+                self.tick(90001)
+                self.assertEqual(self.e.events,[('stop_other',3-target)])
+    def test_keep_refused_stop_stays_both_and_can_retry(self):
+        self.pair();self.e.stop_other_result=-1
+        self.assertEqual(self.keep(2),202);self.tick()
+        state=self.e.state()
+        self.assertEqual(state['active'],'both')
+        self.assertTrue(state['error'])
+        self.assertFalse(state['busy'])
+        self.assertTrue(state['can_keep'])
+        self.assertEqual(self.e.events,[('stop_other',1)])
+        self.assertEqual(self.keep(1),202)
+    def test_keep_ack_without_process_exit_fails_even_if_service_is_down(self):
+        self.pair();self.assertEqual(self.keep(1),202);self.tick()
+        self.e.obs.kraken_ready=0
+        self.tick(60001)
+        self.assertEqual(self.e.state()['active'],'both')
+        self.assertTrue(self.e.state()['error'])
+        self.assertEqual(self.e.events,[('stop_other',2)])
+    def test_keep_requires_exact_idle_pair_at_request_and_at_stop(self):
+        self.assertEqual(self.keep(2),409)
+        self.pair()
+        self.assertEqual(self.keep(0),400)
+        invalid_pair={'game_busy':1,'operation_busy':1,'shadow':2,'known':0,'kraken_ready':0}
+        for field,value in invalid_pair.items():
+            with self.subTest(field=field):
+                self.pair()
+                setattr(self.e.obs,field,value)
+                self.assertEqual(self.keep(2),409)
+        self.pair();self.assertEqual(self.keep(2),202)
+        self.e.obs.kraken=0
+        self.tick()
+        self.assertTrue(self.e.state()['error'])
+        self.assertEqual(self.e.events,[])
     def test_duplicate_process(self):
         self.e.obs.shadow=2;self.assertEqual(self.request(),409)
     def test_no_service_confirmation(self):

@@ -22,5 +22,6 @@ try {
     (Get-FileHash -LiteralPath dist/shadowkraken.elf -Algorithm SHA256).Hash.ToLowerInvariant()+'  shadowkraken.elf' | Set-Content -LiteralPath dist/SHA256SUMS.txt -Encoding ascii
     python tools/build_core.py --compiler $HostCompiler
     if ($LASTEXITCODE -ne 0) { throw 'Compilation du moteur de simulation echouee' }
-    Write-Output 'ShadowKraken Switcher 0.1.6 experimental: PS5 ELF and host core built.'
+    $version = [regex]::Match((Get-Content 'src/version.h' -Raw), 'SK_VERSION "([^"]+)"').Groups[1].Value
+    Write-Output "ShadowKraken Switcher $version experimental: PS5 ELF and host core built."
 } finally { Pop-Location }

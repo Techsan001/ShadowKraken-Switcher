@@ -2,6 +2,8 @@
   "language": "cs",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Ponechat {manager} aktivní",
+    "stop_manager": "Zastavit {manager}",
     "detect": "Zjišťování správce…",
     "active": "Aktivní: {manager}",
     "inactive": "Žádný aktivní správce",

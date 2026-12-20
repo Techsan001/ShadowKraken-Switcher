@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.8 — 20 December 2026
+
+- Distinguish the ShadowMountPlus status service from the Kraken Mount
+  compatibility service when both listen on port 10101.
+- Recover from two idle managers by keeping the selected process and stopping
+  the other one after confirmation.
+- 53 host tests passed. The maintainer confirmed both keep actions on PS5.
+
+## 0.1.7 — Internal development build
+
+- Allow the keep-one-manager action when the verified, idle Kraken Mount
+  process is waiting for the active ShadowMountPlus process.
+- Require the retained manager to answer ready after the other process exits.
+
 ## 0.1.6 — 6 December 2026
 
 - Automatic PS5 system-language selection, with 24 complete offline catalogues,

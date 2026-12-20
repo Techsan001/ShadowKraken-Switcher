@@ -2,6 +2,8 @@
   "language": "fr",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Garder {manager}",
+    "stop_manager": "Arrêter {manager}",
     "detect": "Détection du gestionnaire…",
     "active": "Actif : {manager}",
     "inactive": "Aucun gestionnaire actif",

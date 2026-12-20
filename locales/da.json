@@ -2,6 +2,8 @@
   "language": "da",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Behold {manager} aktiv",
+    "stop_manager": "Stop {manager}",
     "detect": "Finder styringsprogram…",
     "active": "Aktivt: {manager}",
     "inactive": "Intet aktivt styringsprogram",

@@ -2,6 +2,8 @@
   "language": "no",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Behold {manager} aktiv",
+    "stop_manager": "Stopp {manager}",
     "detect": "Søker etter administrator…",
     "active": "Aktiv: {manager}",
     "inactive": "Ingen aktiv administrator",

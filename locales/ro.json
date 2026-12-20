@@ -2,6 +2,8 @@
   "language": "ro",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Păstrează {manager} activ",
+    "stop_manager": "Oprește {manager}",
     "detect": "Se detectează managerul…",
     "active": "Activ: {manager}",
     "inactive": "Niciun manager activ",

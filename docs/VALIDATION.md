@@ -1,6 +1,23 @@
 # Validation
 
-## Current 0.1.6 — 6 December 2026
+## Current 0.1.8 — 20 December 2026
+
+- ELF size: **1,715,240 bytes**.
+- SHA-256: `4103b96806cbb3bed8e5dd8ecb202fe3df4a4f7c678b2f361a40aa5b519e0a1b`.
+- Built with LLVM and PS5 payload SDK v0.43. The 53 compiled-core, resolver and
+  localisation tests passed on the PC.
+- Isolated browser fixtures passed the idle handover, close confirmation and
+  all 24 interface locales, including Arabic RTL.
+- Console setup: PS5 firmware 13.20, ShadowMount Plus 1.7beta12, Kraken Mount
+  0.6.0 and Payload Manager 0.6.6. Both installed ELF copies were read back
+  and matched the release hash. The running controller reported 0.1.8.
+- The maintainer confirmed that both keep actions worked. Controller logs showed
+  each requested stop. Process checks showed ShadowMount Plus still running
+  after keeping it, then only Kraken Mount running after keeping Kraken Mount.
+- The Kraken log shows its waiting instance continued startup after
+  ShadowMount Plus exited. The Kraken PID was sampled after that action.
+
+## Historical 0.1.6 — 6 December 2026
 
 - ELF size: **1,698,544 bytes**.
 - SHA-256: `d823e719290f3a8a3ad109b13d3f2281fda41d243f8fe2d23cce195f7034d7c2`.

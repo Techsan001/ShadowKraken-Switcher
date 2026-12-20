@@ -2,6 +2,8 @@
   "language": "sv",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Behåll {manager} aktiv",
+    "stop_manager": "Stoppa {manager}",
     "detect": "Söker efter hanterare…",
     "active": "Aktiv: {manager}",
     "inactive": "Ingen aktiv hanterare",

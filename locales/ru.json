@@ -2,6 +2,8 @@
   "language": "ru",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Оставить {manager} активным",
+    "stop_manager": "Остановить {manager}",
     "detect": "Определение менеджера…",
     "active": "Активен: {manager}",
     "inactive": "Нет активного менеджера",

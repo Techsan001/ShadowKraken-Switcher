@@ -2,6 +2,8 @@
   "language": "el",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Διατήρηση του {manager} σε λειτουργία",
+    "stop_manager": "Διακοπή του {manager}",
     "detect": "Εντοπισμός διαχειριστή…",
     "active": "Ενεργός: {manager}",
     "inactive": "Κανένας ενεργός διαχειριστής",

@@ -2,6 +2,8 @@
   "language": "nl",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "{manager} actief houden",
+    "stop_manager": "{manager} stoppen",
     "detect": "Beheerder detecteren…",
     "active": "Actief: {manager}",
     "inactive": "Geen beheerder actief",

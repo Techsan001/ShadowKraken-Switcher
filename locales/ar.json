@@ -2,6 +2,8 @@
   "language": "ar",
   "direction": "rtl",
   "strings": {
+    "keep_manager": "إبقاء {manager} قيد التشغيل",
+    "stop_manager": "إيقاف {manager}",
     "detect": "جارٍ اكتشاف المدير…",
     "active": "النشط: {manager}",
     "inactive": "لا يوجد مدير نشط",

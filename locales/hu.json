@@ -2,6 +2,8 @@
   "language": "hu",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "{manager} aktívan tartása",
+    "stop_manager": "{manager} leállítása",
     "detect": "Kezelő keresése…",
     "active": "Aktív: {manager}",
     "inactive": "Nincs aktív kezelő",

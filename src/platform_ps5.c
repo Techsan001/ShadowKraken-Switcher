@@ -10,6 +10,8 @@
 #include "game_name.h"
 #include <ps5/kernel.h>
 #include <arpa/inet.h>
+#include <ifaddrs.h>
+#include <net/if.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/sysctl.h>
@@ -73,18 +75,20 @@ void sk_notify(void *unused, const char *text) {
 }
 uint64_t sk_clock(void) { struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (uint64_t)t.tv_sec*1000+(uint64_t)t.tv_nsec/1000000; }
 static int send_all(int fd,const char *p,size_t n){while(n){ssize_t k=send(fd,p,n,0);if(k<=0)return -1;p+=k;n-=(size_t)k;}return 0;}
-/* Fixed loopback destinations only. No redirects, no internet, bounded body. */
-static int http(int port,const char *method,const char *path,const char *body,char *out,size_t cap) {
+/* Call only loopback or an address of this console. No redirects. */
+static int http_at(struct in_addr address,int port,const char *method,const char *path,const char *body,char *out,size_t cap) {
+    char host[INET_ADDRSTRLEN];
+    if(!inet_ntop(AF_INET,&address,host,sizeof(host)))return -1;
     int fd=socket(AF_INET,SOCK_STREAM,0);if(fd<0)return -1;
     struct timeval tv={2,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof(tv));setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof(tv));
-    struct sockaddr_in a;memset(&a,0,sizeof(a));a.sin_len=sizeof(a);a.sin_family=AF_INET;a.sin_port=htons((uint16_t)port);a.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+    struct sockaddr_in a;memset(&a,0,sizeof(a));a.sin_len=sizeof(a);a.sin_family=AF_INET;a.sin_port=htons((uint16_t)port);a.sin_addr=address;
     int flags=fcntl(fd,F_GETFL,0);if(flags<0||fcntl(fd,F_SETFL,flags|O_NONBLOCK)){close(fd);return -1;}
     int connected=connect(fd,(struct sockaddr *)&a,sizeof(a));
     if(connected){if(errno!=EINPROGRESS){close(fd);return -1;}struct pollfd wait={fd,POLLOUT,0};
         int err=0;socklen_t sz=sizeof(err);if(poll(&wait,1,700)<=0||getsockopt(fd,SOL_SOCKET,SO_ERROR,&err,&sz)||err){close(fd);return -1;}}
     if(fcntl(fd,F_SETFL,flags)){close(fd);return -1;}
     size_t bl=body?strlen(body):0;char head[2048];
-    int hn=snprintf(head,sizeof(head),"%s %s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nConnection: close\r\nContent-Type: application/json\r\nX-PLDMGR-Request: 1\r\nX-ShadowKraken: 1\r\nContent-Length: %zu\r\n\r\n",method,path,port,bl);
+    int hn=snprintf(head,sizeof(head),"%s %s HTTP/1.1\r\nHost: %s:%d\r\nConnection: close\r\nContent-Type: application/json\r\nX-PLDMGR-Request: 1\r\nX-ShadowKraken: 1\r\nContent-Length: %zu\r\n\r\n",method,path,host,port,bl);
     if(hn<0||(size_t)hn>=sizeof(head)||send_all(fd,head,(size_t)hn)||(bl&&send_all(fd,body,bl))){close(fd);return -1;}
     size_t used=0;ssize_t n;
     while(used+1<cap&&(n=recv(fd,out+used,cap-used-1,0))>0)used+=(size_t)n;
@@ -94,27 +98,67 @@ static int http(int port,const char *method,const char *path,const char *body,ch
     if(!p||sscanf(out,"HTTP/%*s %d",&status)!=1)return -1;
     p+=4;memmove(out,p,used-(size_t)(p-out)+1);return status;
 }
+static int http(int port,const char *method,const char *path,const char *body,char *out,size_t cap) {
+    struct in_addr loopback={.s_addr=htonl(INADDR_LOOPBACK)};
+    return http_at(loopback,port,method,path,body,out,cap);
+}
 static int object(const char *s,jt *t,int cap){int n=json_parse(s,t,cap);return n>0&&t[0].type=='{'?n:-1;}
-static int busy_api(int target,int *ready,int *game_busy) {
-    char *buf=malloc(524288);jt *t=malloc(16384*sizeof(*t));int busy=0,n;
-    *ready=0;if(!buf||!t){free(buf);free(t);return 1;}
-    if(target==SK_KRAKEN){
-        if(http(8097,"GET","/api/state",NULL,buf,524288)!=200||(n=object(buf,t,16384))<0)goto end;
-        int running=0;
-        busy=sk_kraken_status(buf,ready,&running);
-        *game_busy|=running;
-    }else{
-        if(http(10101,"POST","/api/v1/version","{}",buf,524288)!=200||(n=object(buf,t,16384))<0||!jzero(buf,t,jfield(buf,t,n,0,"status")))goto end;
-        int version=jfield(buf,t,n,0,"shadowmount_version");char version_text[96];
-        if(jstr(buf,t,version,version_text,sizeof(version_text))||version_text[0]<'0'||version_text[0]>'9')goto end;
-        if(http(10101,"POST","/api/v1/games/storage/status","{}",buf,524288)!=200||(n=object(buf,t,16384))<0||!jzero(buf,t,jfield(buf,t,n,0,"status")))goto end;
-        int active=jfield(buf,t,n,0,"active"),queue=jfield(buf,t,n,0,"queue_count");
-        if(active<0)goto end;
-        busy=jtruth(buf,t,active)||jtruth(buf,t,jfield(buf,t,n,0,"queue_running"));
-        if(queue>=0&&!jzero(buf,t,queue))busy=1;
-        *ready=1;
+static int shadow_endpoint_at(struct in_addr address,char *buf,size_t cap) {
+    if(http_at(address,10101,"POST","/api/v1/version","{}",buf,cap)!=200)
+        return SK_ENDPOINT_UNKNOWN;
+    return sk_shadow_endpoint(buf);
+}
+static int shadow_busy(int *ready,int paired,char *buf,size_t cap) {
+    struct in_addr address={.s_addr=htonl(INADDR_LOOPBACK)};
+    int endpoint=shadow_endpoint_at(address,buf,cap);
+    if(endpoint==SK_ENDPOINT_KRAKEN&&paired){
+        /* Kraken serves compatibility on loopback. ShadowMount may still
+         * serve on this console's own interface through its wildcard bind. */
+        struct ifaddrs *interfaces=NULL;
+        if(getifaddrs(&interfaces)!=0)return 0;
+        for(const struct ifaddrs *p=interfaces;p;p=p->ifa_next){
+            if(!p->ifa_addr||p->ifa_addr->sa_family!=AF_INET||
+               !(p->ifa_flags&IFF_UP)||(p->ifa_flags&IFF_LOOPBACK))continue;
+            struct in_addr candidate=((const struct sockaddr_in *)p->ifa_addr)->sin_addr;
+            if(shadow_endpoint_at(candidate,buf,cap)==SK_ENDPOINT_SHADOW){
+                address=candidate;
+                endpoint=SK_ENDPOINT_SHADOW;
+                break;
+            }
+        }
+        freeifaddrs(interfaces);
     }
-end:free(buf);free(t);return busy;
+    if(endpoint!=SK_ENDPOINT_SHADOW||
+       http_at(address,10101,"POST","/api/v1/games/storage/status","{}",buf,cap)!=200)return 0;
+    const int max_fields=16384;
+    jt *fields=malloc((size_t)max_fields*sizeof(*fields));
+    if(!fields)return 1;
+    int busy=0,count=object(buf,fields,max_fields);
+    if(count>=0&&jzero(buf,fields,jfield(buf,fields,count,0,"status"))){
+        int active=jfield(buf,fields,count,0,"active"),queue=jfield(buf,fields,count,0,"queue_count");
+        if(active>=0){
+            *ready=1;
+            busy=jtruth(buf,fields,active)||jtruth(buf,fields,jfield(buf,fields,count,0,"queue_running"))||
+                 (queue>=0&&!jzero(buf,fields,queue));
+        }
+    }
+    free(fields);
+    return busy;
+}
+static int busy_api(int target,int *ready,int *game_busy,int paired) {
+    const size_t cap=524288;
+    char *buf=malloc(cap);
+    *ready=0;
+    if(!buf)return 1;
+    int busy=0;
+    if(target==SK_SHADOW)busy=shadow_busy(ready,paired,buf,cap);
+    else if(http(8097,"GET","/api/state",NULL,buf,cap)==200){
+        int running=0;
+        busy=sk_kraken_status(buf,ready,&running,paired);
+        *game_busy|=running;
+    }
+    free(buf);
+    return busy;
 }
 static int prefix(const char *s,const char *p){return !strncmp(s,p,strlen(p));}
 static int previous_shadow_pid,previous_kraken_pid;
@@ -166,7 +210,7 @@ static sk_observation observe_unlocked(void) {
      * plus exactly one otherwise-unidentified generic ELF establishes its PID.
      * Ambiguous candidates stay blocked. The PID is retained until it exits,
      * even if the manager closes HTTP early during shutdown. */
-    if(!o.shadow&&!o.kraken){int sr=0,kr=0;int kb=busy_api(SK_KRAKEN,&kr,&o.game_busy);int sb=0;if(!kr)sb=busy_api(SK_SHADOW,&sr,&o.game_busy);
+    if(!o.shadow&&!o.kraken){int sr=0,kr=0;int kb=busy_api(SK_KRAKEN,&kr,&o.game_busy,0);int sb=0;if(!kr)sb=busy_api(SK_SHADOW,&sr,&o.game_busy,0);
         if(kr||sr){if(generic_count!=1){o.known=0;return o;}
             if(kr){o.kraken=1;found_kraken=generic[0];o.kraken_ready=kr;o.operation_busy=kb;}
             else{o.shadow=1;found_shadow=generic[0];o.shadow_ready=sr;o.operation_busy=sb;}
@@ -184,8 +228,12 @@ static sk_observation observe_unlocked(void) {
         int title=prefix(on,"/system_ex/app/")&&(prefix(from,"/data/shadowmount/")||prefix(from,"/data/krakenmount/")||prefix(from,"/mnt/usb")||prefix(from,"/mnt/shadowmnt/")||prefix(from,"/mnt/krakenmount/"));
         if(image||title){++o.mounts;if(ml)fprintf(ml,"%s | %s | %s\n",m[i].f_fstypename,from,on);}
     }if(ml)fclose(ml);free(m);o.known=1;
-    if(o.shadow)o.operation_busy|=busy_api(SK_SHADOW,&o.shadow_ready,&o.game_busy);
-    if(o.kraken)o.operation_busy|=busy_api(SK_KRAKEN,&o.kraken_ready,&o.game_busy);
+    if(o.shadow)o.operation_busy|=busy_api(SK_SHADOW,&o.shadow_ready,&o.game_busy,o.shadow==1&&o.kraken==1);
+    if(o.kraken){
+        /* Kraken can be idle and waiting specifically for the active ShadowMount. */
+        int idle_pair=o.shadow==1&&o.kraken==1&&o.shadow_ready&&!o.operation_busy&&!o.game_busy;
+        o.operation_busy|=busy_api(SK_KRAKEN,&o.kraken_ready,&o.game_busy,idle_pair);
+    }
     return o;
 }
 sk_observation sk_observe(void){static pthread_mutex_t probe_lock=PTHREAD_MUTEX_INITIALIZER;pthread_mutex_lock(&probe_lock);sk_observation value=observe_unlocked();pthread_mutex_unlock(&probe_lock);return value;}
@@ -211,12 +259,22 @@ int sk_prepare(void *unused,int target) {
     if(!buf||!t){free(buf);free(t);return -1;}
     int rc=prepare_target(target,buf,t);free(buf);free(t);return rc;
 }
-int sk_stop(void *unused,int target) {
-    (void)unused;sk_observation o=sk_observe();
-    if(!o.known||o.game_busy||o.operation_busy||(target==SK_SHADOW?(!o.shadow_ready||o.kraken):(!o.kraken_ready||o.shadow)))return -1;
+static int request_manager_stop(int target) {
     if(target==SK_SHADOW){struct stat st;if(lstat("/data/shadowmount/STOP",&st)==0)return -1;
         FILE *f=fopen("/data/shadowmount/STOP","wx");if(!f)return -1;return fclose(f);}
     char buf[8192];return http(8097,"POST","/api/quit","shutdown",buf,sizeof(buf))==204?0:-1;
+}
+int sk_stop(void *unused,int target) {
+    (void)unused;sk_observation o=sk_observe();
+    if(!o.known||o.game_busy||o.operation_busy||(target==SK_SHADOW?(!o.shadow_ready||o.kraken):(!o.kraken_ready||o.shadow)))return -1;
+    return request_manager_stop(target);
+}
+int sk_stop_other(void *unused,int target) {
+    (void)unused;
+    if (target != SK_SHADOW && target != SK_KRAKEN) return -1;
+    sk_observation fresh = sk_observe();
+    if (!sk_can_keep(&fresh)) return -1;
+    return request_manager_stop(target);
 }
 int sk_launch(void *unused,int target) {
     (void)unused;(void)target;sk_observation o=sk_observe();if(!o.known||o.shadow||o.kraken||o.mounts||o.game_busy)return -1;

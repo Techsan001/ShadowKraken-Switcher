@@ -2,6 +2,8 @@
   "language": "de",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "{manager} aktiv lassen",
+    "stop_manager": "{manager} beenden",
     "detect": "Manager wird erkannt…",
     "active": "Aktiv: {manager}",
     "inactive": "Kein Manager aktiv",

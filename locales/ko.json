@@ -2,6 +2,8 @@
   "language": "ko",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "{manager} 계속 실행",
+    "stop_manager": "{manager} 중지",
     "detect": "관리자 확인 중…",
     "active": "활성: {manager}",
     "inactive": "활성 관리자가 없습니다",

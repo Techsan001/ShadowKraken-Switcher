@@ -30,20 +30,21 @@ static sk_game planned_game;
 static char close_cookie[33];
 static uint64_t close_expires;
 static int close_target;
-static sk_actions actions={NULL,sk_prepare,sk_stop,sk_launch,sk_notify};
+static sk_actions actions={NULL,sk_prepare,sk_stop,sk_launch,sk_notify,sk_stop_other};
 static void escaped(char *out,size_t cap,const char *in){size_t n=0;for(;*in&&n+7<cap;++in){unsigned char c=(unsigned char)*in;if(c=='"'||c=='\\'){out[n++]='\\';out[n++]=(char)c;}else if(c<32){snprintf(out+n,cap-n,"\\u%04x",c);n+=6;}else out[n++]=(char)c;}out[n]=0;}
 static void state_json(char *out,size_t cap){
     char msg[1536];escaped(msg,sizeof(msg),core.message);
     const char *active=observation.shadow&&observation.kraken?"both":observation.shadow?"shadow":observation.kraken?"kraken":"none";
     int ready=(!observation.shadow||observation.shadow_ready)&&(!observation.kraken||observation.kraken_ready);
     int blocked=observation.game_busy||observation.operation_busy||!ready||observation.shadow>1||observation.kraken>1||(observation.shadow&&observation.kraken)||(!observation.shadow&&!observation.kraken&&observation.mounts);
-    const char *error=core.phase==SK_ERROR?core.message:observation.game_busy?sk_text("game_blocked"):observation.operation_busy?sk_text("operation"):!ready?sk_text("unknown"):blocked?sk_text("inconsistent"):"";
+    int can_keep=sk_can_keep(&observation);
+    const char *error=core.phase==SK_ERROR?core.message:observation.game_busy?sk_text("game_blocked"):observation.operation_busy?sk_text("operation"):!ready?sk_text("unknown"):blocked&&!can_keep?sk_text("inconsistent"):"";
     char err[1536];
     sk_game game={0};sk_close_flow check={0};int can_close=0;char game_name[800]={0};
     if(observation.game_busy&&sk_current_game(&game)){int target=observation.shadow?SK_KRAKEN:SK_SHADOW;can_close=!close_flow.active&&sk_close_begin(&check,&core,&observation,target,game.app_id,game.title)==202;escaped(game_name,sizeof(game_name),game.name);}
     if(can_close)error=sk_text("confirm_hint");
     escaped(err,sizeof(err),error);
-    snprintf(out,cap,"{\"version\":\"" SK_VERSION "\",\"language\":\"%s\",\"pid\":%d,\"observed_at\":%llu,\"clock\":%llu,\"simulation\":false,\"known\":%s,\"active\":\"%s\",\"busy\":%s,\"blocked\":%s,\"delay\":%d,\"phase\":%d,\"mounts\":%d,\"message\":\"%s\",\"error\":\"%s\",\"game_busy\":%s,\"can_close_game\":%s,\"game_name\":\"%s\"}",sk_locale_tag(),(int)getpid(),(unsigned long long)observed_at,(unsigned long long)sk_clock(),observation.known?"true":"false",active,(sk_busy(&core)||close_flow.active)?"true":"false",blocked?"true":"false",core.delay,core.phase,observation.mounts,msg,err,observation.game_busy?"true":"false",can_close?"true":"false",game_name);
+    snprintf(out,cap,"{\"version\":\"" SK_VERSION "\",\"language\":\"%s\",\"pid\":%d,\"observed_at\":%llu,\"clock\":%llu,\"simulation\":false,\"known\":%s,\"active\":\"%s\",\"busy\":%s,\"blocked\":%s,\"delay\":%d,\"phase\":%d,\"mounts\":%d,\"message\":\"%s\",\"error\":\"%s\",\"game_busy\":%s,\"can_close_game\":%s,\"can_keep\":%s,\"game_name\":\"%s\"}",sk_locale_tag(),(int)getpid(),(unsigned long long)observed_at,(unsigned long long)sk_clock(),observation.known?"true":"false",active,(sk_busy(&core)||close_flow.active)?"true":"false",blocked?"true":"false",core.delay,core.phase,observation.mounts,msg,err,observation.game_busy?"true":"false",can_close?"true":"false",can_keep?"true":"false",game_name);
 }
 static void *worker(void *arg){(void)arg;
     for(;;){sk_locale_refresh();sk_observation o=sk_observe();pthread_mutex_lock(&lock);observation=o;observed_at=sk_clock();
@@ -118,6 +119,15 @@ static void handle(int fd,int local){
         close_cookie[0]=0;int status=sk_close_begin(&close_flow,&core,&fresh,target,game.app_id,game.title);char json[4096];state_json(json,sizeof(json));
         if(status!=202){pthread_mutex_unlock(&lock);fail(fd,409,sk_text("changed_retained"));return;}
         reply(fd,202,"application/json",json,strlen(json),0);home_pending=1;pthread_mutex_unlock(&lock);return;
+    }
+    if(!strcmp(path,"/api/keep")){
+        int i=jfield(body,t,n,0,"target"),target=i>=0&&jeq(body,t+i,"shadow")?SK_SHADOW:i>=0&&jeq(body,t+i,"kraken")?SK_KRAKEN:SK_NONE;
+        pthread_mutex_lock(&lock);
+        observation=sk_observe();
+        int status=close_flow.active?409:sk_request_keep(&core,&observation,target);
+        char json[4096];state_json(json,sizeof(json));pthread_mutex_unlock(&lock);
+        if(status!=202){fail(fd,status,sk_text("refused"));return;}
+        reply(fd,202,"application/json",json,strlen(json),0);return;
     }
     if(!strcmp(path,"/api/switch")){
         int i=jfield(body,t,n,0,"target"),target=i>=0&&jeq(body,t+i,"shadow")?SK_SHADOW:i>=0&&jeq(body,t+i,"kraken")?SK_KRAKEN:SK_NONE;

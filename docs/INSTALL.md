@@ -1,11 +1,11 @@
-# Install / update — 0.1.6
+# Install / update — 0.1.8
 
 ## Français
 
 1. Utiliser une console déjà configurée avec un jailbreak compatible, **un seul**
    gestionnaire actif, ShadowMount Plus/Kraken Mount déjà présents et Payload Manager.
    Fermer les jeux et laisser finir les copies/installations pour la mise en place.
-2. Télécharger le ZIP **ShadowKraken-Switcher-v0.1.6.zip** depuis la release.
+2. Télécharger le ZIP **ShadowKraken-Switcher-v0.1.8.zip** depuis la release.
    Vérifier son SHA-256 avec le fichier `SHA256SUMS.txt` publié.
 3. Extraire le ZIP sur le PC. Le fichier utile est **shadowkraken.elf**.
    Ce n'est pas un PKG : ne pas passer par Package Installer.
@@ -13,12 +13,15 @@
    si nécessaire et y copier `shadowkraken.elf`. Pour une mise à jour, conserver
    une copie de l'ancien ELF et arrêter seulement l'ancienne instance du
    contrôleur avec votre procédure habituelle avant de charger la nouvelle.
-   Ne pas arrêter les deux gestionnaires arbitrairement ni superposer deux contrôleurs.
+   Si Payload Manager utilise sa propre copie, mettre aussi cette copie à jour.
+   Garder un seul contrôleur en mémoire pendant la mise à jour.
 5. Charger ce ELF avec le chargeur ELF ou Payload Manager habituel. Le premier
    chargement enregistre sa tuile et ne déclenche aucun changement de gestionnaire.
 6. Sur la PS5, ouvrir **Contenu multimédia → ShadowKraken**. Le sélecteur montre
    le gestionnaire actif ; son bouton propose l'autre. Le délai réglable reste
    à trois secondes par défaut. Le réglage du délai seul ne bascule pas.
+   Si les deux gestionnaires sont détectés et au repos, choisir celui à garder
+   puis confirmer l'arrêt indiqué à l'écran.
 7. Si un jeu est ouvert, vérifier son nom et confirmer uniquement si sa fermeture
    est souhaitée. La progression non sauvegardée peut être perdue. Annuler laisse
    le jeu et le gestionnaire en place. Après acceptation, la page revient à l'accueil

@@ -2,6 +2,8 @@
   "language": "ja",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "{manager} を起動したままにする",
+    "stop_manager": "{manager} を停止する",
     "detect": "マネージャーを検出中…",
     "active": "動作中：{manager}",
     "inactive": "動作中のマネージャーはありません",

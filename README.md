@@ -2,14 +2,16 @@
 
 <img src="assets/shadowkraken-icon-v2.png" alt="ShadowKraken Switcher" width="180">
 
-**0.1.6 — experimental PS5 home-screen selector, now in 24 languages.**
+**0.1.8 — experimental PS5 selector for ShadowMount Plus and Kraken Mount.**
 
 **Première version publique de base : 0.1.5.** Fermeture confirmée du jeu et
 basculement testés sur une vraie PS5 dans les deux sens.
 [Présentation et installation en français](docs/README.fr.md).
 
-Version **0.1.6** adds automatic console-language localisation (24 languages)
-and the running version in the selector.
+Version **0.1.8** can recover when both managers are already running. Choose
+which manager to keep and confirm the selector's named stop action.
+Version **0.1.6** introduced automatic console-language localisation
+(24 languages) and the displayed running version.
 See [localisation and test scope](docs/LOCALIZATION.md).
 
 Switch between **ShadowMount Plus** and **Kraken Mount** from one small selector.
@@ -18,6 +20,11 @@ it asks for confirmation before closing that specific game. It then requests
 a clean manager stop, waits for observed process/mount cleanup, waits a
 configurable delay (3 seconds by default), and launches the other manager.
 
+When both managers are idle and their status can be verified, **Keep Kraken
+Mount** and **Keep ShadowMount Plus** stop the other process. The selector checks
+that the requested manager is ready after the stop. If the stop fails, the
+selector reports the error and displays the observed process states.
+
 Developed with the assistance of **OpenAI Codex** from the maintainer's workflow.
 The maintainer performed the console usage tests. See [credits](CREDITS.md).
 Independent of the original mounters and of the separate
@@ -25,7 +32,7 @@ Independent of the original mounters and of the separate
 
 ## Download and install
 
-[Release v0.1.6 — ELF, installation ZIP and checksums](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.6)
+[Release v0.1.8 — ELF, installation ZIP and checksums](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.8)
 
 - **ZIP:** ready-to-load `shadowkraken.elf`, installation guide, credits and licenses.
 - **Standalone ELF:** the same payload, with a versioned download filename.
@@ -48,7 +55,7 @@ Mount **0.4.4**, Payload Manager **0.6.6**:
 | Launch games after handover | Little Nightmares III and Crash Bandicoot 4 launched |
 | 0.1.5: Crash → ShadowMount, then ASTRO BOT → Kraken | Names shown in selector/confirmation; user confirmed game closure and both handovers |
 
-The current 0.1.6 has **45 compiled-core/resolver/localisation tests** and browser
+The historical 0.1.6 has **45 compiled-core/resolver/localisation tests** and browser
 coverage of all 24 languages, close confirmations and the idle simulator. On the
 console, French language detection, served assets and preservation of the active
 manager/autoload were checked at idle; the game trials above remain 0.1.4/0.1.5

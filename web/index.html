@@ -8,5 +8,14 @@
 <main><h1>ShadowKraken</h1><div id="status" class="status">Detecting manager…</div><p id="open-game" class="open-game" hidden></p><div id="choices" class="choices"></div><div class="delay"><span id="delay-label">Delay</span><button id="less" aria-label="Reduce delay">−</button><span id="delay">3 s</span><button id="more" aria-label="Increase delay">+</button></div><p id="detail" hidden></p><p id="help" class="help">✕ Choose · ○ Back</p><p id="version" class="version" aria-live="polite"></p></main>
 <div id="preview" class="preview" hidden>SIMULATION · No action on the PS5</div><div id="toast" class="toast" hidden><strong>ShadowKraken</strong><span></span></div>
 <div id="confirm" class="confirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"><section><h2 id="confirm-title">Close the game and switch?</h2><p id="confirm-game"></p><p id="confirm-warning" class="warning">Unsaved progress may be lost. The current manager will be kept if closing fails.</p><p id="confirm-error" class="warning" hidden></p><button id="cancel-close" class="cancel">Cancel</button><button id="accept-close">Close game and switch</button></section></div>
+<div id="confirm-keep" class="confirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="keep-title" aria-describedby="keep-stop">
+  <section>
+    <h2 id="keep-title"></h2>
+    <p id="keep-stop"></p>
+    <p id="keep-error" class="warning" role="alert" hidden></p>
+    <button id="cancel-keep" class="cancel"></button>
+    <button id="accept-keep"></button>
+  </section>
+</div>
 <script src="locales.js"></script><script src="app.js"></script>
 </html>

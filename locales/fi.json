@@ -2,6 +2,8 @@
   "language": "fi",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Pidä {manager} käynnissä",
+    "stop_manager": "Pysäytä {manager}",
     "detect": "Etsitään hallintaohjelmaa…",
     "active": "Aktiivinen: {manager}",
     "inactive": "Ei aktiivista hallintaohjelmaa",

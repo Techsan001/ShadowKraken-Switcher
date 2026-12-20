@@ -1,10 +1,16 @@
-# ShadowKraken Switcher — 0.1.6
+# ShadowKraken Switcher — 0.1.8
 
 **Version expérimentale**, développée avec l'aide
 d'**OpenAI Codex**. Le mainteneur a réalisé les essais sur sa PS5.
 
 La version **0.1.6** ajoute 24 langues choisies selon la langue de la console,
 ainsi que la version affichée dans le sélecteur. [Détails et portée des essais](LOCALIZATION.md).
+
+Avec la **0.1.8**, si les deux gestionnaires tournent au repos et que leur état
+est vérifié, **Garder Kraken Mount** et **Garder ShadowMount Plus** permettent
+d'arrêter uniquement l'autre processus, après confirmation. Le sélecteur
+vérifie que le gestionnaire choisi est prêt. En cas d'échec, il affiche
+l'erreur et l'état observé des deux processus.
 
 Une seule tuile **ShadowKraken**, dans Contenu multimédia, permet de passer
 entre ShadowMount Plus et Kraken Mount. Le sélecteur indique le gestionnaire
@@ -20,7 +26,7 @@ La progression non sauvegardée peut être perdue en fermant le jeu.
 
 ## Télécharger et installer
 
-[Release v0.1.6](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.6)
+[Version 0.1.8](https://github.com/Techsan001/ShadowKraken-Switcher/releases/tag/v0.1.8)
 
 Prenez le ZIP d'installation : il contient `shadowkraken.elf`, le guide et les
 licences. Le ELF seul est aussi disponible, avec les mêmes octets. Vérifiez le
@@ -31,6 +37,10 @@ la copie initiale, le chargement, l'ouverture de la tuile et le retour à l'anci
 ELF. Le jailbreak, les gestionnaires et Payload Manager doivent être déjà présents.
 
 ## Essais réalisés
+
+La 0.1.8 a passé 53 tests locaux. Le mainteneur a confirmé les deux choix
+**Garder** sur sa PS5, avec ShadowMount Plus 1.7beta12 et Kraken Mount 0.6.0.
+[Détail des contrôles](VALIDATION.md#current-018--20-december-2026).
 
 La 0.1.6 a passé 45 tests du moteur/résolveur/localisation, les 24 langues dans
 un navigateur isolé, les confirmations et le simulateur au repos. Sur la PS5,

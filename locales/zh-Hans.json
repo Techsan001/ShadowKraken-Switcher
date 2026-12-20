@@ -2,6 +2,8 @@
   "language": "zh-Hans",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "保持 {manager} 运行",
+    "stop_manager": "停止 {manager}",
     "detect": "正在检测管理器…",
     "active": "当前启用：{manager}",
     "inactive": "没有启用的管理器",

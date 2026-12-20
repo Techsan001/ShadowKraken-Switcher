@@ -2,6 +2,8 @@
   "language": "pl",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Pozostaw {manager} aktywnym",
+    "stop_manager": "Zatrzymaj {manager}",
     "detect": "Wykrywanie menedżera…",
     "active": "Aktywny: {manager}",
     "inactive": "Brak aktywnego menedżera",

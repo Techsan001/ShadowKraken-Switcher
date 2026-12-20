@@ -2,6 +2,8 @@
   "language": "it",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "Mantieni attivo {manager}",
+    "stop_manager": "Arresta {manager}",
     "detect": "Rilevamento del gestore…",
     "active": "Attivo: {manager}",
     "inactive": "Nessun gestore attivo",

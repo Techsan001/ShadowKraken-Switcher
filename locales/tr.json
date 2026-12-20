@@ -2,6 +2,8 @@
   "language": "tr",
   "direction": "ltr",
   "strings": {
+    "keep_manager": "{manager} çalışmaya devam etsin",
+    "stop_manager": "{manager} durdurulsun",
     "detect": "Yönetici algılanıyor…",
     "active": "Etkin: {manager}",
     "inactive": "Etkin yönetici yok",
