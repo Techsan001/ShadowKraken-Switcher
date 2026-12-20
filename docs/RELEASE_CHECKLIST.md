@@ -24,6 +24,9 @@ For each later version:
 7. Create the version tag and an experimental GitHub prerelease with the reviewed
    files. Version numbers are not reused; preserve older working public releases.
 8. Verify the public release and anonymously readable download URLs.
+9. Update the version, release URL, date and SHA-256 in `payloads.json`
+   after verifying the public ELF. Keep the existing payload ID and filename
+   so Payload Manager can update the same catalog-managed copy.
 
 Host CI checks the source; it does not automatically publish binaries or change
 repository visibility. Publishing is an explicit maintainer operation.

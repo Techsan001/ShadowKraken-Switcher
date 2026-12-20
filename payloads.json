@@ -1,0 +1,18 @@
+{
+  "name": "ShadowKraken Switcher",
+  "payloads": [
+    {
+      "id": "shadowkraken-switcher",
+      "name": "ShadowKraken Switcher",
+      "filename": "shadowkraken.elf",
+      "url": "https://github.com/Techsan001/ShadowKraken-Switcher/releases/download/v0.1.8/ShadowKraken-Switcher-v0.1.8.elf",
+      "version": "v0.1.8",
+      "last_update": "2026-12-20",
+      "description": "Switch between ShadowMount Plus and Kraken Mount. When both are running, choose which manager to keep.",
+      "category": "Utilities",
+      "author": "Techsan001",
+      "source": "https://github.com/Techsan001/ShadowKraken-Switcher",
+      "checksum": "4103b96806cbb3bed8e5dd8ecb202fe3df4a4f7c678b2f361a40aa5b519e0a1b"
+    }
+  ]
+}

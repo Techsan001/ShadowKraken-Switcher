@@ -1,5 +1,14 @@
 # Install / update — 0.1.8
 
+## Source Payload Manager
+
+Dans **Paramètres → Gérer les sources → Ajouter une source**, ajouter le
+[catalogue ShadowKraken Switcher](https://raw.githubusercontent.com/Techsan001/ShadowKraken-Switcher/codex/main/payloads.json).
+Installer ShadowKraken Switcher depuis cette source une première fois.
+Payload Manager utilise ensuite cette source pour vérifier les mises à jour
+de cette copie. Une copie importée manuellement reste une entrée locale
+distincte. Garder un seul Switcher en mémoire.
+
 ## Français
 
 1. Utiliser une console déjà configurée avec un jailbreak compatible, **un seul**
